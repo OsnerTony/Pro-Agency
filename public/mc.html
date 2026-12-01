@@ -72,13 +72,13 @@
             const hist = JSON.parse(localStorage.getItem('hist') || '[]');
             hist.push({
                 id: ord.id,
-                vend: ord.user,
+                vend: ord.vend || ord.user,
                 name: ord.name,
                 mail: ord.mail,
                 phone: document.getElementById('num').value.trim(),
                 titl: ord.titl,
                 gain: ord.pric,
-                stat: 'Payé',
+                stat: ord.stat || 'En attente',
                 need: '',
                 work: ''
             });

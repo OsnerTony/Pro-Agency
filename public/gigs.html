@@ -90,27 +90,22 @@ database = database.concat(filteredLocal);
         const card = document.createElement('div');
         card.className = 'card';
         
-       // 1. Avatar (Puce avec l'initiale du nom pour le haut de la carte)
-const letter = item.user ? item.user.charAt(0).toUpperCase() : 'P';
-const avatar = `<div class="fake">${letter}</div>`;
-
-// 2. Image de couverture du service (Produit au centre)
-let coverImg = item.pic; 
-if (!coverImg) {
-    // Image par défaut propre si le freelancer n'a pas mis de photo
-    coverImg = "https://unsplash.com"; 
-}
-
-            // Si c'est Alice ou Bob (Données par défaut), on met un vrai placeholder thématique
-        if (item.id === "g1") coverImg = "https://unsplash.com"; // Design
-        if (item.id === "g2") coverImg = "https://unsplash.com"; // Code
+       // 1. Récupération de la photo de profil enregistrée
+        const prof = JSON.parse(localStorage.getItem('prof_' + item.user) || 'null');
+        const face = prof ? prof.pic : '';
         
-        // Si aucune image n'est disponible du tout
-        if (!coverImg) {
-            coverImg = "https://unsplash.com"; // Travail générique
+        const letter = item.user ? item.user.charAt(0).toUpperCase() : 'P';
+        const avatar = face 
+            ? `<img src="${face}" class="pic" alt="User">`
+            : `<div class="fake">${letter}</div>`;
+            
+        // 2. Gestion de l'image de couverture du service (Produit au centre)
+        let cover = item.pic; 
+        if (!cover) {
+            cover = "https://unsplash.com"; 
         }
 
-        // 3. Injection du code HTML vertical style Fiverr Mobile
+        // 3. Injection du HTML
         card.innerHTML = `
             <!-- En-tête : Profil du Freelancer -->
             <div class="user">
@@ -121,17 +116,17 @@ if (!coverImg) {
             </div>
             
             <div>
-    <p class="titl">${item.titl}</p>
-    <p class="desc">${item.desc || ''}</p>
-</div>
+                <p class="titl">${item.titl}</p>
+                <p class="desc">${item.desc || ''}</p>
+            </div>
             
             <!-- Visuel : Image du produit intégré -->
-            <img src="${coverImg}" class="img" alt="Gig Cover">
+            <img src="${cover}" class="img" alt="Gig Cover">
             
             <!-- Pied de page : Prix et action -->
             <div class="foot">
-              <span class="pric">${item.pric} HTG</span>
-              <button class="btn" onclick="window.location.href='prof.html?user=${encodeURIComponent(item.user)}'">Voir le profil</button>
+                <span class="pric">${item.pric} HTG</span>
+                <button class="btn" onclick="window.location.href='prof.html?user=${encodeURIComponent(item.user)}'">Voir le profil</button>
             </div>
         `;
         list.appendChild(card);

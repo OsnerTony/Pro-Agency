@@ -66,6 +66,7 @@ export default async function handler(req, res) {
      // 4. Enregistrement de la transaction et des identifiants client côté serveur
     const item = {
         id: ordId,
+        user: user,
         vend: user,
         name: name,
         mail: mail,

@@ -33,50 +33,93 @@
 
         <!-- Section 1 : Accueil / Vue d'ensemble -->
         <div id="home" class="page">
-            <div class="grid">
-                <div class="card">
-                    <h3>Commandes</h3>
-                    <p class="num">0</p>
+            <div class="wrap">
+                <div class="left">
+                    <div class="grid">
+                        <div class="card">
+                            <h3>Commandes</h3>
+                            <p id="ord" class="num">0</p>
+                        </div>
+                        <div class="card">
+                            <h3>Gains</h3>
+                            <p id="rev" class="num">0 HTG</p>
+                        </div>
+                        <div class="card">
+                            <h3>Avis</h3>
+                            <p class="num">--</p>
+                        </div>
+                    </div>
+
+                   <!-- Section des commandes récentes dans l'Accueil -->
+                    <h2 class="sub">Commandes récentes</h2>
+                    <div id="feed" class="grid"></div>
                 </div>
-                <div class="card">
-                    <h3>Gains</h3>
-                    <p class="num">0 HTG</p>
-                </div>
-                <div class="card">
-                    <h3>Avis</h3>
-                    <p class="num">--</p>
+
+                <!-- Colonne de droite : Messages en attente -->
+                <div class="side">
+                    <h3>Messages en attente</h3>
+                    <div id="msgs" class="msgs">
+                        <p class="empty">Aucun message en attente.</p>
+                    </div>
                 </div>
             </div>
-        </div>
+        </div> 
+              
+        <!-- Section 4 : Gestion du Profil Freelancer -->
+        <div id="prof" class="page hidden">
+            <div class="bar">
+                <h2>Mon Profil Professionnel</h2>
+                <button type="button" id="p-btn" class="btn plus" onclick="togProf()">+ Créer votre profil</button>
+            </div>
 
-        <!-- Section 4 : Gestion du Profil Freelancer (Fiverr style) -->
-<div id="prof" class="page hidden">
-    <h2>Compléter mon profil professionnel</h2>
-    <form class="box add" onsubmit="saveProf(event)">
-        <div class="item">
-            <label>Photo ou logo du profil</label>
-            <input type="file" id="file" accept="image/*">
+            <!-- Aperçu du profil enregistré -->
+            <div id="p-view" class="card p-card hidden">
+                <div class="p-top">
+                    <div id="p-pic" class="p-pic">P</div>
+                    <div>
+                        <h3 id="p-name">Nom du Freelancer</h3>
+                        <p id="p-star" class="p-star">⭐⭐⭐⭐⭐ (5.0 • Nouveau)</p>
+                        <p id="p-job" class="p-job">Métier / Spécialité</p>
+                    </div>
+                </div>
+                <p id="p-bio" class="p-bio"></p>
+                <div class="p-box">
+                    <strong>À propos :</strong>
+                    <p id="p-info"></p>
+                </div>
+            </div>
+
+            <!-- Formulaire masqué par défaut -->
+            <form id="p-form" class="box add hidden" onsubmit="saveProf(event)">
+                <div class="item">
+                    <label>Photo ou logo du profil</label>
+                    <input type="file" id="file" accept="image/*">
+                </div>
+                <div class="item">
+                    <label>Type de service (Métier)</label>
+                    <input type="text" id="job" required placeholder="Ex: Graphiste & Designer Web">
+                </div>
+                <div class="item">
+                    <label>Description (Bio courte)</label>
+                    <input type="text" id="bio" required placeholder="Ex: Spécialiste en création d'identité visuelle...">
+                </div>
+                <div class="item">
+                    <label>À propos (Détails de vos compétences)</label>
+                    <textarea id="info" required placeholder="Ex: Expérience de 3 ans avec Photoshop, Illustrator..."></textarea>
+                </div>
+                <button type="submit" class="btn">Enregistrer le profil</button>
+            </form>
         </div>
-        <div class="item">
-            <label>Type de service (Métier)</label>
-            <input type="text" id="job" required placeholder="Ex: Graphiste & Designer Web">
-        </div>
-        <div class="item">
-            <label>Description (Bio courte)</label>
-            <input type="text" id="bio" required placeholder="Ex: Spécialiste en création d'identité visuelle...">
-        </div>
-        <div class="item">
-            <label>À propos (Détails de vos compétences)</label>
-            <textarea id="info" required placeholder="Ex: Expérience de 3 ans avec Photoshop, Illustrator..."></textarea>
-        </div>
-        <button type="submit" class="btn">Enregistrer le profil</button>
-    </form>
-</div>
 
         <!-- Section 2 : Mes Gigs (Services & Prix) -->
         <div id="gigs" class="page hidden">
-            <h2>Gérer mes services (Fiverr Gigs)</h2>
-            <form class="box add" onsubmit="add(event)">
+            <div class="bar">
+                <h2>Gérer mes services (Fiverr Gigs)</h2>
+                <button type="button" id="plus" class="btn plus" onclick="togForm()">+ Créer un service</button>
+            </div>
+
+            <form id="form" class="box add hidden" onsubmit="add(event)">
+                <input type="hidden" id="edit" value="">
                 <div class="item">
                     <label>Nom du service</label>
                     <input type="text" id="titl" required placeholder="Ex: Création de logo moderne">
@@ -114,11 +157,11 @@
             </form>
 
             <!-- AJOUT DU TITRE ET DE LA GRILLE D'AFFICHAGE EN DESSOUS DU FORMULAIRE -->
-<h3 style="margin-top: 35px; color: #1e293b;">Mes services publiés</h3>
-<div id="list" class="grid">
+            <h3 style="margin-top: 35px; color: #1e293b;">Mes services publiés</h3>
+            <div id="list" class="grid">
     <!-- Les Gigs créés s'afficheront dynamiquement ici -->
+            </div>
 </div>
-
         <!-- Section 3 : Historique des demandes clients (Traçabilité) -->
         <div id="hist" class="page hidden">
             <h2>Historique des activités clients</h2>
@@ -155,9 +198,18 @@
         });
 
     // Activation du bon bouton
-    if (id === 'home' && document.getElementById('tab1')) document.getElementById('tab1').classList.add('act');
+   if (id === 'home' && document.getElementById('tab1')) {
+    document.getElementById('tab1').classList.add('act');
+    if (typeof loadHist === 'function') loadHist();
+     }
+
     if (id === 'gigs' && document.getElementById('tab2')) document.getElementById('tab2').classList.add('act');
-    if (id === 'hist' && document.getElementById('tab3')) document.getElementById('tab3').classList.add('act');
+
+    if (id === 'hist' && document.getElementById('tab3')) {
+    document.getElementById('tab3').classList.add('act');
+    if (typeof loadHist === 'function') loadHist();
+     }
+
     if (id === 'prof' && document.getElementById('tab4')) document.getElementById('tab4').classList.add('act');
     }
 
@@ -166,11 +218,34 @@
         function exit() {
             localStorage.removeItem('user');
             window.location.href = 'login.html';
-        }
+        }        
 
-// 4. Ajout d'un Gig avec conversion de l'image de couverture
+// Affiche ou masque le formulaire (et réinitialise le mode édition à la fermeture)
+function togForm(keep) {
+    const form = document.getElementById('form');
+    const btn = document.getElementById('plus');
+    if (!form || !btn) return;
+
+    if (!keep) {
+        form.classList.toggle('hidden');
+    } else {
+        form.classList.remove('hidden');
+    }
+
+    if (form.classList.contains('hidden')) {
+        btn.textContent = '+ Créer un service';
+        document.getElementById('edit').value = '';
+        form.reset();
+        form.querySelector('button[type="submit"]').textContent = 'Ajouter';
+    } else {
+        btn.textContent = '✕ Fermer';
+    }
+}
+
+// 4. Ajout OU Modification d'un Gig
 async function add(e) {
     e.preventDefault();
+    const editId = document.getElementById('edit').value;
     const user = document.getElementById('name').textContent.trim();
     const titl = document.getElementById('titl').value;
     const desc = document.getElementById('desc').value;
@@ -178,47 +253,50 @@ async function add(e) {
     const tags = document.getElementById('tags').value.toLowerCase().trim();
     const files = document.getElementById('img').files;
 
-    // Fonction interne d'envoi vers API et stockage local
     const sendGig = async (picData) => {
         try {
+            const method = editId ? 'PUT' : 'POST';
             const res = await fetch('/api/gigs', {
-                method: 'POST',
+                method: method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ user, titl, desc, pric, tags, pic: picData })
+                body: JSON.stringify({ id: editId, user, titl, desc, pric, tags, pic: picData })
             });
             const data = await res.json();
+
             if (res.ok && data.code === 'ok') {
                 alert(data.msg);
-
-           // Sauvegarde dans le localStorage
                 const gigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-                gigs.push({
-                    id: data.data.id || "g" + Math.floor(Math.random() * 1000),
-                    user: user,
-                    titl: titl,
-                    desc: desc,
-                    pric: parseInt(pric),
-                    tags: tags,
-                    pic: picData // Image de couverture sauvegardée
-                });
-                localStorage.setItem('my_gigs', JSON.stringify(gigs));
 
-            // Réinitialisation complète du formulaire
-                document.getElementById('titl').value = '';
-                document.getElementById('desc').value = '';
-                document.getElementById('pric').value = '';
-                document.getElementById('img').value = '';
-                document.getElementById('tags').value = '';
-                
-                // Rafraîchit la liste affichée sous le formulaire
+                if (editId) {
+                    const idx = gigs.findIndex(g => g.id === editId);
+                    if (idx !== -1) {
+                        gigs[idx].titl = titl;
+                        gigs[idx].desc = desc;
+                        gigs[idx].pric = parseInt(pric);
+                        gigs[idx].tags = tags;
+                        if (picData) gigs[idx].pic = picData;
+                    }
+                } else {
+                    gigs.push({
+                        id: data.data.id || "g" + Math.floor(Math.random() * 1000),
+                        user: user,
+                        titl: titl,
+                        desc: desc,
+                        pric: parseInt(pric),
+                        tags: tags,
+                        pic: picData
+                    });
+                }
+
+                localStorage.setItem('my_gigs', JSON.stringify(gigs));
+                togForm();
                 loadGigs();
             }
         } catch (err) {
-            alert("Erreur lors de l'ajout du service");
+            alert("Erreur lors de l'enregistrement du service");
         }
     };
 
-    // Si une image de couverture est sélectionnée, on la convertit d'abord
     if (files && files.length > 0) {
         const read = new FileReader();
         read.onloadend = async function() {
@@ -230,7 +308,7 @@ async function add(e) {
     }
 }
 
-// 5. Affichage des Gigs créés par le freelancer connecté dans son Dashboard
+// 5. Affichage des Gigs avec petites icônes au clic
 function loadGigs() {
     const list = document.getElementById('list');
     if (!list) return;
@@ -238,48 +316,107 @@ function loadGigs() {
     list.innerHTML = '';
     const user = document.getElementById('name').textContent.trim();
     const allGigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-    
-    // Filtre uniquement les services créés par l'utilisateur actuel (Multi-compte)
     const userGigs = allGigs.filter(g => g.user === user);
 
     if (userGigs.length === 0) {
-        list.innerHTML = '<p class="empty" style="grid-column: 1 / -1;">Vous n\'avez pas encore créé de service.</p>';
+        list.innerHTML = '<p class="empty full">Vous n\'avez pas encore créé de service.</p>';
         return;
     }
 
     userGigs.forEach(item => {
         const card = document.createElement('div');
-        card.className = 'card';
+        card.className = 'card gig';
         
-        // Affiche l'image de couverture si elle existe
+        card.onclick = function() {
+            this.classList.toggle('show');
+        };
+
         const imgHtml = item.pic 
             ? `<img src="${item.pic}" class="cover" alt="Cover">`
             : `<div class="cover empty-img">Aucune image</div>`;
 
         card.innerHTML = `
+            <div class="acts" onclick="event.stopPropagation()">
+                <button type="button" class="icon mod" title="Modifier" onclick="editGig('${item.id}')">✏️</button>
+                <button type="button" class="icon del" title="Supprimer" onclick="delGig('${item.id}')">🗑️</button>
+            </div>
             ${imgHtml}
-            <h3 style="margin-top: 12px; color: #1e293b; text-transform: none; font-size: 16px;">${item.titl}</h3>
+            <h3 class="titl">${item.titl}</h3>
             <p class="desc">${item.desc || ''}</p>
-            <p class="num" style="margin-top: 10px;">${item.pric} HTG</p>
+            <p class="num">${item.pric} HTG</p>
         `;
         list.appendChild(card);
     });
 }
 
+// Prépare le formulaire pour modifier un Gig
+function editGig(id) {
+    const gigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
+    const item = gigs.find(g => g.id === id);
+    if (!item) return;
 
-// Sauvegarde les données du profil dans le localStorage de manière isolée
+    document.getElementById('edit').value = item.id;
+    document.getElementById('titl').value = item.titl;
+    document.getElementById('desc').value = item.desc || '';
+    document.getElementById('pric').value = item.pric;
+    document.getElementById('tags').value = item.tags || '';
+
+    const form = document.getElementById('form');
+    form.querySelector('button[type="submit"]').textContent = 'Enregistrer les modifications';
+    togForm(true);
+    form.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Supprime un Gig via /api/gigs
+async function delGig(id) {
+    if (!confirm('Voulez-vous vraiment supprimer ce service ?')) return;
+
+    try {
+        const res = await fetch(`/api/gigs?id=${encodeURIComponent(id)}`, {
+            method: 'DELETE'
+        });
+        const result = await res.json();
+
+        if (res.ok && result.code === 'ok') {
+            let gigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
+            gigs = gigs.filter(g => g.id !== id);
+            localStorage.setItem('my_gigs', JSON.stringify(gigs));
+            loadGigs();
+        }
+    } catch (err) {
+        alert('Erreur lors de la suppression');
+    }
+}
+
+// Ouvre ou ferme le formulaire de profil (#p-form)
+function togProf() {
+    const form = document.getElementById('p-form');
+    const btn = document.getElementById('p-btn');
+    if (!form || !btn) return;
+
+    form.classList.toggle('hidden');
+    if (form.classList.contains('hidden')) {
+        const hasProf = !document.getElementById('p-view').classList.contains('hidden');
+        btn.textContent = hasProf ? '✏️ Modifier votre profil' : '+ Créer votre profil';
+    } else {
+        btn.textContent = '✕ Fermer';
+    }
+}
+
+// Sauvegarde le profil et met à jour l'aperçu + le bouton unique
 async function saveProf(e) {
     e.preventDefault();
-    
-     const user = localStorage.getItem('user');
+    const user = localStorage.getItem('user') || document.getElementById('name').textContent.trim();
+    const old = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
+
     const files = document.getElementById('file').files;
     const job = document.getElementById('job').value;
     const bio = document.getElementById('bio').value;
     const info = document.getElementById('info').value;
 
-    const body = { user, job, bio, info, pic: "" };
+    // Conserve l'ancienne photo si aucune nouvelle n'est choisie lors d'une modification
+    const body = { user, job, bio, info, pic: old ? old.pic : "" };
 
-     // Fonction interne pour envoyer les données à l'API
     const sendData = async () => {
         try {
             const res = await fetch('/api/prof', {
@@ -288,63 +425,74 @@ async function saveProf(e) {
                 body: JSON.stringify(body)
             });
             const data = await res.json();
+
             if (data.code === 'ok') {
                 alert(data.msg);
-
                 localStorage.setItem('prof_' + user, JSON.stringify(body));
-
-                if (body.pic) {
-                    const img = document.getElementById('logo');
-                    if (img) {
-                        img.src = body.pic;
-                        img.style.display = 'block';
-                    }
-                }
+                renderProf(body);
+                document.getElementById('p-form').classList.add('hidden');
             } else {
                 alert("Erreur: " + data.msg);
             }
         } catch (err) {
-            console.error(err);
             alert("Erreur de sauvegarde de profil");
         }
     };
-    
-    // Si l'utilisateur a sélectionné un fichier, on le convertit d'abord
+
     if (files && files.length > 0) {
         const read = new FileReader();
         read.onloadend = async function() {
-            body.pic = read.result; 
-            await sendData(); // Ici, le await fonctionne car la fonction anonyme parente possède bien "async"
+            body.pic = read.result;
+            await sendData();
         };
         read.readAsDataURL(files[0]);
     } else {
-        // Si pas de fichier, on envoie directement sans attendre de FileReader
-        await sendData(); 
+        await sendData();
     }
 }
 
-// Charge les données du profil dans les cases si elles existent déjà
+// Charge le profil existant (API ou stockage local) et règle le bouton unique
 async function loadProf() {
-    const user = localStorage.getItem('user');
+    const user = localStorage.getItem('user') || document.getElementById('name').textContent.trim();
+    let d = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
+
     try {
         const res = await fetch(`/api/prof?user=${encodeURIComponent(user)}`);
         const result = await res.json();
         if (result.code === 'ok' && result.data) {
-            const d = result.data;
-            document.getElementById('job').value = d.job || "";
-            document.getElementById('bio').value = d.bio || "";
-            document.getElementById('info').value = d.info || "";
-            if (d.pic) {
-                const img = document.getElementById('logo');
-                img.src = d.pic;
-                img.style.display = 'block';
-            }
+            d = result.data;
         }
-    } catch (err) {
-        console.error("Erreur de chargement du profil", err);
+    } catch (err) {}
+
+    if (d && d.job) {
+        document.getElementById('job').value = d.job || "";
+        document.getElementById('bio').value = d.bio || "";
+        document.getElementById('info').value = d.info || "";
+        renderProf(d);
+    } else {
+        document.getElementById('p-view').classList.add('hidden');
+        document.getElementById('p-btn').textContent = '+ Créer votre profil';
     }
 }
 
+// Affiche la carte de prévisualisation du profil et passe le bouton en mode "Modifier"
+function renderProf(d) {
+    const user = d.user || localStorage.getItem('user') || 'Freelancer';
+    document.getElementById('p-name').textContent = user;
+    document.getElementById('p-job').textContent = d.job;
+    document.getElementById('p-bio').textContent = d.bio;
+    document.getElementById('p-info').textContent = d.info;
+
+    const picBox = document.getElementById('p-pic');
+    if (d.pic) {
+        picBox.innerHTML = `<img src="${d.pic}" alt="Profil">`;
+    } else {
+        picBox.textContent = user.charAt(0).toUpperCase();
+    }
+
+    document.getElementById('p-view').classList.remove('hidden');
+    document.getElementById('p-btn').textContent = '✏️ Modifier votre profil';
+}
 
 // Permet d'ajouter intelligemment un hashtag sélectionné dans la case de saisie
 function pickTag(tag) {
@@ -365,55 +513,123 @@ function pickTag(tag) {
 }
 
 
-// 6. Affichage des commandes payées et des identifiants clients (Traçabilité)
-function loadHist() {
+
+// 6. Affichage des commandes et des gains calculés par le backend (/api/dash)
+async function loadHist() {
     const box = document.getElementById('logs');
+    const feed = document.getElementById('feed');
     if (!box) return;
 
     box.innerHTML = '';
+    if (feed) feed.innerHTML = '';
+
     const vend = document.getElementById('name').textContent.trim();
-    const allHist = JSON.parse(localStorage.getItem('hist') || '[]');
+    const list = JSON.parse(localStorage.getItem('hist') || '[]');
 
-    // Filtre uniquement les commandes reçues par ce freelancer connecté
-    const myOrders = allHist.filter(h => h.vend === vend);
+    try {
+        const res = await fetch('/api/work', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'dash', vend, list })
+        });
+        const result = await res.json();
+        if (!res.ok || result.code !== 'ok') return;
 
-    // Mise à jour automatique des compteurs de la Vue d'ensemble (Accueil Dashboard)
-    let total = 0;
-    myOrders.forEach(o => total += parseInt(o.gain || 0));
-    
-    const revBox = document.getElementById('rev');
-    const ordBox = document.getElementById('ord');
-    if (revBox) revBox.textContent = total + ' HTG';
-    if (ordBox) ordBox.textContent = myOrders.length;
+        const { cnt, gain, actv, logs } = result.data;
 
-    if (myOrders.length === 0) {
-        box.innerHTML = '<div class="box empty" style="grid-column: 1 / -1;">Aucune activité récente pour le moment.</div>';
-        return;
+        // Mise à jour des compteurs de l'Accueil
+        const ordBox = document.getElementById('ord');
+        const revBox = document.getElementById('rev');
+        if (ordBox) ordBox.textContent = cnt;
+        if (revBox) revBox.textContent = gain + ' HTG';
+
+        // 1. Affichage dans "Commandes récentes" (Accueil)
+        if (feed) {
+            if (actv.length === 0) {
+                feed.innerHTML = '<div class="box empty full">Aucune commande en cours pour le moment.</div>';
+            } else {
+                actv.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'card ord';
+                    card.style.cursor = 'pointer';
+                    card.onclick = () => window.location.href = `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
+                    card.innerHTML = `
+                        <div class="row-l">
+                            <span class="id">#${item.id}</span>
+                            <h3 class="titl">${item.titl}</h3>
+                            <p class="info">Client : <strong>${item.name}</strong></p>
+                        </div>
+                        <div class="row-r">
+                            <span class="stat wait">${item.stat || 'En attente'}</span>
+                            <p class="num">${item.gain || item.pric} HTG</p>
+                        </div>
+                    `;
+                    feed.appendChild(card);
+                });
+            }
+        }
+
+        // 2. Affichage dans la colonne de droite : Messages en attente (#msgs)
+        const msgBox = document.getElementById('msgs');
+        if (msgBox) {
+            msgBox.innerHTML = '';
+            if (actv.length === 0) {
+                msgBox.innerHTML = '<p class="empty">Aucun message en attente.</p>';
+            } else {
+                actv.forEach(item => {
+                    const chats = JSON.parse(localStorage.getItem('chat_' + item.id) || '[]');
+                    const last = chats.length > 0 ? chats[chats.length - 1].text : (item.need || 'Nouvelle commande payée');
+
+                    const div = document.createElement('div');
+                    div.className = 'chat';
+                    div.onclick = () => window.location.href = `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
+                    div.innerHTML = `
+                        <div class="top">
+                            <strong>${item.name}</strong>
+                            <span>#${item.id}</span>
+                        </div>
+                        <p>${last}</p>
+                    `;
+                    msgBox.appendChild(div);
+                });
+            }
+        }
+
+        // 3. Affichage détaillé dans l'onglet Historique
+        if (logs.length === 0) {
+            box.innerHTML = '<div class="box empty full">Aucune activité récente pour le moment.</div>';
+            return;
+        }
+
+        logs.forEach(item => {
+            const st = item.stat || 'En attente';
+            let css = 'wait';
+            if (st === 'Service terminé') css = 'ok';
+            if (st === 'Service rejeté') css = 'err';
+
+            const card = document.createElement('div');
+            card.className = 'card ord';
+            card.innerHTML = `
+                <div class="row-l">
+                    <span class="id">Reçu #${item.id}</span>
+                    <h3 class="titl">${item.titl}</h3>
+                    <p class="info">
+                        <strong>Client :</strong> ${item.name} • 
+                        <strong>Contact :</strong> ${item.mail} • 
+                        <strong>MonCash :</strong> ${item.phone || item.num}
+                    </p>
+                    <p class="info"><strong>Consignes :</strong> ${item.need || 'En attente de détails...'}</p>
+                </div>
+                <div class="row-r">
+                    <span class="stat ${css}">${st}</span>
+                    <p class="num">${item.gain || item.pric} HTG</p>
+                </div>
+            `;
+            box.appendChild(card);
+        });
+    } catch (err) {
+        console.error("Erreur de chargement du dashboard", err);
     }
-
-    // Affichage de chaque transaction sous forme de carte de traçabilité
-    myOrders.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'card';
-        card.style.textAlign = 'left';
-        card.innerHTML = `
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <span style="font-size:12px; font-weight:bold; color:#0070f3;">Reçu #${item.id}</span>
-                <span style="background:#dcfce7; color:#166534; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:bold;">
-                    ${item.stat || 'Payé'}
-                </span>
-            </div>
-            <h3 style="margin:0 0 8px 0; color:#1e293b; text-transform:none; font-size:16px;">${item.titl}</h3>
-            <p style="margin:4px 0; font-size:13px; color:#334155;"><strong>Client :</strong> ${item.name}</p>
-            <p style="margin:4px 0; font-size:13px; color:#334155;"><strong>Contact :</strong> ${item.mail}</p>
-            <p style="margin:4px 0; font-size:13px; color:#334155;"><strong>MonCash :</strong> ${item.phone}</p>
-            <p style="margin:8px 0 0 0; font-size:13px; color:#64748b; background:#f8fafc; padding:8px; border-radius:6px;">
-                <strong>Consignes :</strong> ${item.need || 'En attente de détails...'}
-            </p>
-            <p class="num" style="margin-top:12px; font-size:18px;">+ ${item.gain} HTG</p>
-        `;
-        box.appendChild(card);
-    });
 }
 
     </script>

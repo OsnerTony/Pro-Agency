@@ -61,4 +61,34 @@ export default async function handler(req, res) {
     }
 
     return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });
+
+    // PUT : Modifier un service existant
+    if (req.method === 'PUT') {
+        const { id, titl, desc, pric, tags, pic } = req.body;
+        if (!id || !titl || !pric) {
+            return res.status(400).json({ code: 'err', msg: 'Données manquantes' });
+        }
+        return res.status(200).json({
+            code: 'ok',
+            msg: 'Service mis à jour avec succès !',
+            data: { id, titl, desc, pric: parseInt(pric), tags, pic }
+        });
+    }
+
+    // DELETE : Supprimer un service
+    if (req.method === 'DELETE') {
+        const { id } = req.query;
+        if (!id) {
+            return res.status(400).json({ code: 'err', msg: 'ID du service manquant' });
+        }
+        return res.status(200).json({
+            code: 'ok',
+            msg: 'Service supprimé avec succès !'
+        });
+    }
+
 }
+
+
+
+    

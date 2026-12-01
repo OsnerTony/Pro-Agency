@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency | Espace Commande</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-work">
+
+    <div class="top">
+        <a id="back" href="gigs.html" class="logo">Pro-Agency</a>
+        <span class="ord-tag">Commande #<strong id="ord">...</strong></span>
+    </div>
+
+    <div class="main">
+        <!-- En-tête de statut de la commande -->
+        <div class="head-box">
+            <div>
+                <h1 id="titl">Chargement...</h1>
+                <p>Freelancer : <strong id="vend">...</strong> • Client : <span id="name">...</span></p>
+            </div>
+            <span id="stat" class="stat">En attente</span>
+        </div>
+
+        <!-- ZONE 1 : RÉCEPTION DU LIVRABLE & VALIDATION DU SÉQUESTRE -->
+        <div id="done" class="box">
+            <h3>Livraison et validation du service</h3>
+            <div id="file">
+                <p class="wait">Votre paiement de <strong id="pric">0 HTG</strong> est sécurisé en attente. Le travail du freelancer apparaîtra ici dès qu'il sera livré.</p>
+            </div>
+
+            <!-- Boutons de décision réservés au Client -->
+            <div id="acts" class="acts">
+                <button type="button" class="btn ok-btn" onclick="endOrd('Service terminé')">Confirmer la réception (Libérer le paiement)</button>
+                <button type="button" class="btn no-btn" onclick="endOrd('Service rejeté')">Service non rendu (Rejeter)</button>
+            </div>
+
+                <!-- Formulaire d'upload de fichier réservé au Freelancer -->
+            <form id="send" class="send hidden" onsubmit="sendWork(event)">
+                <div class="item">
+                    <label>Sélectionner le fichier final à livrer (Image, PDF, ZIP...)</label>
+                    <input type="file" id="work" required>
+                </div>
+                <button type="submit" class="btn ok-btn">Envoyer le fichier au client</button>
+            </form>
+        </div>
+
+        <!-- ZONE 2 : FORMULAIRE DEMANDER UN SERVICE (Consignes du client) -->
+        <div class="box">
+            <h3>Vos consignes de travail</h3>
+            <form id="form" onsubmit="saveNeed(event)">
+                <div class="item">
+                    <label>Détaillez votre demande (textes, couleurs, préférences...)</label>
+                    <textarea id="need" required placeholder="Expliquez ici ce que vous attendez exactement..."></textarea>
+                </div>
+                <button type="submit" class="btn">Envoyer la demande</button>
+            </form>
+            <div id="view-need" class="saved-need hidden"></div>
+        </div>
+
+        <!-- ZONE 3 : CHAT EN DIRECT AVEC LE FREELANCER -->
+        <div class="box">
+            <h3>Discussion directe</h3>
+            <div id="msgs" class="msgs">
+                <div class="sys">Espace sécurisé ouvert après paiement MonCash.</div>
+            </div>
+            <form class="send-bar" onsubmit="sendMsg(event)">
+                <input type="text" id="text" required placeholder="Écrivez un message au freelancer...">
+                <button type="submit" class="btn">Envoyer</button>
+            </form>
+        </div>
+    </div>
+
+
+
+    <script>
+        let ordData = null;
+        let role = 'client';
+
+        window.onload = async function() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            role = params.get('role') || 'client';
+
+            if (!id) {
+                window.location.href = 'gigs.html';
+                return;
+            }
+
+            const hist = JSON.parse(localStorage.getItem('hist') || '[]');
+            ordData = hist.find(h => h.id === id);
+
+           // Si c'est le freelancer qui ouvre la page, on masque les boutons client
+            if (role === 'vend') {
+                const back = document.getElementById('back');
+                back.href = 'dashboard.html';
+                back.textContent = '← Retour au Dashboard';
+
+                document.getElementById('acts').style.display = 'none'; // Cache totalement les boutons vert/rouge
+                document.getElementById('form').classList.add('hidden');
+                document.getElementById('send').classList.remove('hidden');
+                document.getElementById('text').placeholder = 'Écrivez une réponse au client...';
+            }
+
+            // Affichage des informations de base
+            document.getElementById('ord').textContent = ordData.id;
+            document.getElementById('titl').textContent = ordData.titl;
+            document.getElementById('vend').textContent = ordData.vend || ordData.user;
+            document.getElementById('name').textContent = ordData.name;
+            document.getElementById('pric').textContent = (ordData.gain || ordData.pric) + ' HTG';
+
+            updateStatUI(ordData.stat || 'En attente');
+
+            if (ordData.need) showSavedNeed(ordData.need);
+
+            // Si un fichier a déjà été livré, affiche le bouton de téléchargement
+            if (ordData.work) {
+                const fName = ordData.fName || 'Livrable_ProAgency';
+                document.getElementById('file').innerHTML = `
+                    <div class="ready">
+                        <p><strong>Fichier livré : ${fName}</strong></p>
+                        <a href="${ordData.work}" download="${fName}" class="btn dl-btn">Télécharger le fichier</a>
+                    </div>
+                `;
+            }
+
+            await loadChat();
+        };
+
+        function updateStatUI(st) {
+            const badge = document.getElementById('stat');
+            const acts = document.getElementById('acts');
+            badge.textContent = st;
+            badge.className = 'stat';
+
+            if (st === 'Service terminé') {
+                badge.classList.add('ok');
+                if (acts) acts.classList.add('hidden');
+            } else if (st === 'Service rejeté') {
+                badge.classList.add('err');
+                if (acts) acts.classList.add('hidden');
+            }
+        }
+
+        // 1. Appel à /api/work pour valider ou rejeter le séquestre
+        async function endOrd(newStat) {
+            const confirmMsg = newStat === 'Service terminé'
+                ? 'Confirmez-vous avoir bien reçu le service ? L\'argent sera versé au freelancer.'
+                : 'Voulez-vous rejeter ce service ? La commande sera annulée et le montant restitué.';
+
+            if (!confirm(confirmMsg)) return;
+
+            try {
+                const res = await fetch('/api/work', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'stat', id: ordData.id, stat: newStat })
+                });
+                const result = await res.json();
+
+                if (res.ok && result.code === 'ok') {
+                    const hist = JSON.parse(localStorage.getItem('hist') || '[]');
+                    const idx = hist.findIndex(h => h.id === ordData.id);
+                    if (idx !== -1) {
+                        hist[idx].stat = result.data.stat;
+                        localStorage.setItem('hist', JSON.stringify(hist));
+                    }
+                    updateStatUI(result.data.stat);
+                    alert('Statut mis à jour : ' + result.data.stat);
+                }
+            } catch (err) {
+                alert('Erreur de communication avec le serveur');
+            }
+        }
+
+        // 2. Appel à /api/work pour enregistrer les consignes
+        async function saveNeed(e) {
+            e.preventDefault();
+            const need = document.getElementById('need').value.trim();
+            if (!need) return;
+
+            try {
+                const res = await fetch('/api/work', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'need', id: ordData.id, need: need })
+                });
+                const result = await res.json();
+
+                if (res.ok && result.code === 'ok') {
+                    const hist = JSON.parse(localStorage.getItem('hist') || '[]');
+                    const idx = hist.findIndex(h => h.id === ordData.id);
+                    if (idx !== -1) {
+                        hist[idx].need = result.data.need;
+                        localStorage.setItem('hist', JSON.stringify(hist));
+                    }
+                    showSavedNeed(result.data.need);
+                    await postChat(ordData.name + ' (Consignes)', result.data.need);
+                }
+            } catch (err) {
+                alert('Erreur lors de l\'envoi des consignes');
+            }
+        }
+
+        function showSavedNeed(text) {
+            document.getElementById('form').classList.add('hidden');
+            const box = document.getElementById('view-need');
+            box.classList.remove('hidden');
+            box.innerHTML = `<strong>Consignes envoyées :</strong><p>${text}</p>`;
+        }
+
+        // 3. Appel à /api/chat pour charger et envoyer les messages
+        async function loadChat() {
+            let list = JSON.parse(localStorage.getItem('chat_' + ordData.id) || '[]');
+
+            try {
+                const res = await fetch(`/api/chat?id=${encodeURIComponent(ordData.id)}`);
+                const result = await res.json();
+                if (res.ok && result.msgs && result.msgs.length > 0) {
+                    list = result.msgs;
+                }
+            } catch (err) {}
+
+            list.forEach(c => renderMsg(c));
+        }
+
+        async function sendMsg(e) {
+            e.preventDefault();
+            const input = document.getElementById('text');
+            const txt = input.value.trim();
+            if (!txt) return;
+
+            input.value = '';
+            // Utilise le nom du freelancer si role === 'vend', sinon le nom du client
+            const sender = role === 'vend' ? (ordData.vend || ordData.user) : ordData.name;
+            await postChat(sender, txt);
+        }
+
+        async function postChat(sender, text) {
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: ordData.id,
+                        sender: sender,
+                        text: text,
+                        role: role // Envoie 'vend' ou 'client'
+                    })
+                });
+                const result = await res.json();
+
+                if (res.ok && result.code === 'ok') {
+                    const chats = JSON.parse(localStorage.getItem('chat_' + ordData.id) || '[]');
+                    chats.push(result.msg);
+                    localStorage.setItem('chat_' + ordData.id, JSON.stringify(chats));
+                    renderMsg(result.msg);
+                }
+            } catch (err) {
+                alert('Erreur d\'envoi du message');
+            }
+        }
+
+        function renderMsg(c) {
+            const box = document.getElementById('msgs');
+            const div = document.createElement('div');
+            // Mes messages à droite ('me'), ceux de l'autre à gauche ('them')
+            div.className = 'msg ' + (c.role === role ? 'me' : 'them');
+            div.innerHTML = `<strong>${c.sender} :</strong> ${c.text} <span class="time">${c.time}</span>`;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        // 4. Upload et livraison du fichier final par le Freelancer
+        function sendWork(e) {
+            e.preventDefault();
+            const files = document.getElementById('work').files;
+            if (!files || files.length === 0) return;
+
+            const file = files[0]; // ◄ CORRECTION : [0] pour prendre le premier fichier sélectionné
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Fichier trop lourd (Maximum 2 Mo en mode local).');
+                return;
+            }
+
+            const fName = file.name;
+            const read = new FileReader();
+
+            read.onloadend = async function() {
+                const data = read.result;
+                try {
+                    const res = await fetch('/api/work', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ type: 'work', id: ordData.id, work: data, name: fName })
+                    });
+                    const result = await res.json();
+
+                    if (res.ok && result.code === 'ok') {
+                        // Sauvegarde pour que le client le voie immédiatement
+                        const hist = JSON.parse(localStorage.getItem('hist') || '[]');
+                        const idx = hist.findIndex(h => h.id === ordData.id);
+                        if (idx !== -1) {
+                            hist[idx].work = data;
+                            hist[idx].fName = fName;
+                            localStorage.setItem('hist', JSON.stringify(hist));
+                        }
+
+                        document.getElementById('file').innerHTML = `
+                            <div class="ready">
+                                <p><strong>Fichier livré : ${fName}</strong></p>
+                                <a href="${data}" download="${fName}" class="btn dl-btn">Télécharger le fichier</a>
+                            </div>
+                        `;
+                        await postChat(ordData.vend || ordData.user, 'Fichier livré : ' + fName);
+                        alert('Fichier envoyé avec succès au client !');
+                    } else {
+                        alert('Erreur serveur : ' + (result.msg || 'Échec de l\'envoi'));
+                    }
+                } catch (err) {
+                    alert('Erreur lors de l\'envoi du fichier');
+                }
+            };
+            read.readAsDataURL(file);
+        }
+
+
+    </script>
+
+</body>
+</html>

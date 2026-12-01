@@ -50,7 +50,7 @@ body {
 }
 
 .hidden {
-    display: none;
+    display: none !important;
 }
 
 /* ==========================================================================
@@ -292,6 +292,234 @@ body {
 }
 
 /* ==========================================================================
+   COLONNE DROITE : MESSAGES EN ATTENTE (Accueil Dashboard)
+   ========================================================================== */
+.p-dash .wrap {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.p-dash .left {
+    flex: 1;
+}
+
+.p-dash .side {
+    width: 310px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    min-height: 460px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+}
+
+.p-dash .side h3 {
+    margin: 0 0 15px 0;
+    font-size: 16px;
+    color: #1e293b;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.p-dash .msgs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.p-dash .chat {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.p-dash .chat:hover {
+    border-color: #0070f3;
+    background: #f0f7ff;
+}
+
+.p-dash .chat .top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+}
+
+.p-dash .chat strong {
+    color: #1e293b;
+}
+
+.p-dash .chat span {
+    color: #0070f3;
+    font-weight: bold;
+}
+
+/* Barre d'en-tête et bouton + dans Mes Gigs */
+.p-dash .bar {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.p-dash .bar h2 {
+    margin: 0;
+}
+
+.p-dash .btn.plus {
+    width: auto;
+    margin: 0;
+    padding: 10px 18px;
+    font-size: 14px;
+    border-radius: 8px;
+}
+
+/* ==========================================================================
+   ICÔNES MODIFIER / SUPPRIMER AU CLIC SUR UN GIG (Dashboard)
+   ========================================================================== */
+.p-dash .card.gig {
+    position: relative;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+.p-dash .card.gig:hover,
+.p-dash .card.gig.show {
+    border-color: #0070f3;
+}
+
+.p-dash .card.gig .acts {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: none;
+    gap: 6px;
+    z-index: 10;
+}
+
+.p-dash .card.gig.show .acts {
+    display: flex;
+}
+
+.p-dash .icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    padding: 0;
+}
+
+.p-dash .icon.mod:hover {
+    background: #f0f7ff;
+    border-color: #0070f3;
+}
+
+.p-dash .icon.del:hover {
+    background: #fef2f2;
+    border-color: #ef4444;
+}
+
+.p-dash .card.gig .titl {
+    margin-top: 12px;
+    color: #1e293b;
+    text-transform: none;
+    font-size: 16px;
+}
+
+.p-dash .card.gig .num {
+    margin-top: 10px;
+}
+
+/* ==========================================================================
+   APERÇU DE LA FICHE PROFIL DANS LE DASHBOARD (p-card)
+   ========================================================================== */
+.p-dash .p-card {
+    max-width: 600px;
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+.p-dash .p-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 14px;
+}
+
+.p-dash .p-pic {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #0070f3;
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.p-dash .p-pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.p-dash .p-top h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #1e293b;
+    text-transform: none;
+}
+
+.p-dash .p-star {
+    margin: 4px 0;
+    font-size: 13px;
+    color: #d97706;
+    font-weight: 600;
+}
+
+.p-dash .p-job {
+    margin: 0;
+    font-size: 14px;
+    color: #0070f3;
+    font-weight: bold;
+}
+
+.p-dash .p-bio {
+    font-size: 14px;
+    color: #475569;
+    margin: 0 0 12px 0;
+}
+
+.p-dash .p-box {
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #334155;
+}
+
+.p-dash .p-box p {
+    margin: 6px 0 0 0;
+    white-space: pre-line;
+}
+
+/* ==========================================================================
    5. STYLES POUR LA PAGE DE RECHERCHE DE GIGS (p-gigs)
    ========================================================================== */
 .p-gigs {
@@ -338,12 +566,11 @@ body {
 }
 
 .p-gigs .grid {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    max-width: 450px; /* Aligné sur le format mobile de ton image */
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 15px;
 }
 
 .p-gigs .card {
@@ -354,6 +581,7 @@ body {
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: 12px;
 }
 
@@ -818,4 +1046,333 @@ body {
     font-size: 13px;
     color: #64748b;
     text-decoration: none;
+}
+
+/* Section Commandes récentes & Historique en rectangles horizontaux */
+.p-dash .sub {
+    margin: 35px 0 15px 0;
+    font-size: 18px;
+    color: #1e293b;
+}
+
+.p-dash .full {
+    grid-column: 1 / -1;
+}
+
+/* Force les conteneurs #logs et #feed en liste verticale de rectangles larges */
+.p-dash #logs,
+.p-dash #feed {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* Aligne le contenu de chaque carte horizontalement (Gauche / Droite) */
+.p-dash .card.ord {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 24px;
+    text-align: left;
+    gap: 20px;
+}
+
+.p-dash .row-l {
+    flex: 1;
+}
+
+.p-dash .row-r {
+    text-align: right;
+    min-width: 140px;
+}
+
+.p-dash .card.ord .id {
+    display: block;
+    font-size: 12px;
+    font-weight: bold;
+    color: #0070f3;
+    margin-bottom: 4px;
+}
+
+.p-dash .card.ord .stat {
+    display: inline-block;
+    background: #dcfce7;
+    color: #166534;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.p-dash .card.ord .titl {
+    margin: 0 0 6px 0;
+    color: #1e293b;
+    text-transform: none;
+    font-size: 16px;
+}
+
+.p-dash .card.ord .info {
+    margin: 4px 0 0 0;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.p-dash .card.ord .num {
+    font-size: 18px;
+    margin: 0;
+}
+
+/* ==========================================================================
+   PAGE ESPACE COMMANDE & RÉCEPTION (p-work)
+   ========================================================================== */
+.p-work {
+    background: #f8fafc;
+    color: #1e293b;
+    margin: 0;
+}
+
+.p-work .top {
+    background: #ffffff;
+    padding: 15px 40px;
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.p-work .top .logo {
+    color: #0070f3;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.p-work .ord-tag {
+    background: #f1f5f9;
+    padding: 5px 12px;
+    border-radius: 15px;
+    font-size: 13px;
+}
+
+.p-work .main {
+    max-width: 720px;
+    margin: 30px auto;
+    padding: 0 20px;
+}
+
+.p-work .head-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.p-work .head-box h1 {
+    margin: 4px 0;
+    font-size: 19px;
+}
+
+.p-work .head-box p {
+    margin: 0;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.p-work .stat {
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: bold;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 20px;
+}
+
+.p-work .stat.ok {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.p-work .stat.err {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.p-work .box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 20px;
+}
+
+.p-work .wait {
+    font-size: 14px;
+    color: #64748b;
+    background: #f8fafc;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
+    margin: 10px 0 0 0;
+}
+
+.p-work .ready {
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    color: #166534;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 10px;
+}
+
+.p-work .link-work {
+    font-weight: bold;
+    margin: 8px 0 0 0;
+    word-break: break-all;
+}
+
+.p-work .acts {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.p-work .ok-btn {
+    background: #16a34a;
+    margin: 0;
+}
+
+.p-work .ok-btn:hover {
+    background: #15803d;
+}
+
+.p-work .no-btn {
+    background: #ef4444;
+    margin: 0;
+}
+
+.p-work .no-btn:hover {
+    background: #dc2626;
+}
+
+.p-work textarea {
+    width: 100%;
+    height: 100px;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    box-sizing: border-box;
+    resize: vertical;
+}
+
+.p-work .saved-need {
+    background: #f0f7ff;
+    padding: 14px;
+    border-radius: 8px;
+    border-left: 4px solid #0070f3;
+    font-size: 14px;
+}
+
+.p-work .saved-need p {
+    margin: 6px 0 0 0;
+    white-space: pre-line;
+}
+
+/* Zone Chat */
+.p-work .msgs {
+    height: 240px;
+    overflow-y: auto;
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 15px;
+    margin: 15px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.p-work .sys {
+    text-align: center;
+    font-size: 12px;
+    color: #64748b;
+    background: #e2e8f0;
+    padding: 5px 12px;
+    border-radius: 12px;
+    align-self: center;
+}
+
+.p-work .msg {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    max-width: 78%;
+    line-height: 1.4;
+}
+
+.p-work .msg.me {
+    background: #0070f3;
+    color: #ffffff;
+    align-self: flex-end;
+}
+
+.p-work .msg.them {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #1e293b;
+    align-self: flex-start;
+}
+
+.p-work .msg .time {
+    display: block;
+    font-size: 10px;
+    opacity: 0.75;
+    margin-top: 4px;
+    text-align: right;
+}
+
+.p-work .send-bar {
+    display: flex;
+    gap: 10px;
+}
+
+.p-work .send-bar input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+}
+
+.p-work .send-bar .btn {
+    width: auto;
+    margin: 0;
+    padding: 10px 20px;
+}
+
+.p-work .send {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.p-work .dl-btn {
+    display: inline-block;
+    width: auto;
+    background: #0070f3;
+    color: #ffffff;
+    text-decoration: none;
+    padding: 9px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+.p-work .dl-btn:hover {
+    background: #005bb5;
 }
