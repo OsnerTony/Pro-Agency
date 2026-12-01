@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency - Recherche de Services</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-gigs">
+
+    <!-- En-tête -->
+    <div class="top">
+        <a href="index.html" class="logo">Pro-Agency</a>
+        <div class="find">
+            <input type="text" id="seek" oninput="findGigs()" placeholder="Rechercher un service (ex: logo, site, traduction)...">
+        </div>
+    </div>
+
+    <!-- Conteneur des résultats -->
+    <div class="main">
+        <h2>Freelancers disponibles pour votre recherche</h2>
+        <div id="list" class="grid">
+            <!-- Rempli dynamiquement par le script -->
+        </div>
+    </div>
+
+
+    <script>
+     // Tableau global qui contiendra tous les Gigs cumulés
+    let database = [];
+
+    window.onload = async function() {
+    const params = new URLSearchParams(window.location.search);
+    const searchWord = params.get('search');
+
+    if (searchWord) {
+        document.getElementById('seek').value = searchWord;
+        // Si un mot-clé est dans l'URL, on lance directement la recherche API
+        await findGigs();
+    } else {
+        // Sinon, on charge tous les services par défaut
+        await fetchFromApi('');
+    }
+};
+
+// Cette fonction s'active à chaque fois qu'on tape dans la barre de recherche
+async function findGigs() {
+    const val = document.getElementById('seek').value;
+    await fetchFromApi(val);
+}
+
+       // Fonction centrale qui interroge ton API Backend filtrée
+async function fetchFromApi(searchQuery) {
+    try {
+        // On passe le mot-clé directement dans la requête GET au serveur Vercel
+        const res = await fetch(`/api/gigs?search=${encodeURIComponent(searchQuery)}`);
+        const result = await res.json();
+        
+        if (result.code === 'ok' && result.data) {
+            let database = result.data;
+
+            // Ajout optionnel de tes Gigs locaux sauvegardés pour ton simulateur
+            const localGigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
+            
+            // Simulation du filtrage local aussi sur tes Gigs de session pour que tes tests marchent à 100%
+            const query = searchQuery.toLowerCase().trim();
+            const filteredLocal = localGigs.filter(g => {
+                if (!query) return true;
+                return g.titl.toLowerCase().includes(query) || (g.tags && g.tags.includes(query));
+            });
+                    
+database = database.concat(filteredLocal);
+            displayGigs(database);
+        }
+    } catch (err) {
+        console.error("Erreur API", err);
+    }
+}
+
+    function displayGigs(data) {
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+
+    if (data.length === 0) {
+        list.innerHTML = '<p class="empty">Aucun service ne correspond à cette recherche.</p>';
+        return;
+    }
+
+        data.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        
+       // 1. Avatar (Puce avec l'initiale du nom pour le haut de la carte)
+const letter = item.user ? item.user.charAt(0).toUpperCase() : 'P';
+const avatar = `<div class="fake">${letter}</div>`;
+
+// 2. Image de couverture du service (Produit au centre)
+let coverImg = item.pic; 
+if (!coverImg) {
+    // Image par défaut propre si le freelancer n'a pas mis de photo
+    coverImg = "https://unsplash.com"; 
+}
+
+            // Si c'est Alice ou Bob (Données par défaut), on met un vrai placeholder thématique
+        if (item.id === "g1") coverImg = "https://unsplash.com"; // Design
+        if (item.id === "g2") coverImg = "https://unsplash.com"; // Code
+        
+        // Si aucune image n'est disponible du tout
+        if (!coverImg) {
+            coverImg = "https://unsplash.com"; // Travail générique
+        }
+
+        // 3. Injection du code HTML vertical style Fiverr Mobile
+        card.innerHTML = `
+            <!-- En-tête : Profil du Freelancer -->
+            <div class="user">
+                ${avatar}
+                <div>
+                    <h3 class="name">${item.user}</h3>
+                </div>
+            </div>
+            
+            <div>
+    <p class="titl">${item.titl}</p>
+    <p class="desc">${item.desc || ''}</p>
+</div>
+            
+            <!-- Visuel : Image du produit intégré -->
+            <img src="${coverImg}" class="img" alt="Gig Cover">
+            
+            <!-- Pied de page : Prix et action -->
+            <div class="foot">
+              <span class="pric">${item.pric} HTG</span>
+              <button class="btn" onclick="window.location.href='prof.html?user=${encodeURIComponent(item.user)}'">Voir le profil</button>
+            </div>
+        `;
+        list.appendChild(card);
+    });
+}
+
+
+    </script>
+    
+</body>
+</html>

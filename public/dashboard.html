@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-dash">
+
+    <!-- Barre latérale de navigation -->
+    <div class="nav">
+        <h2 class="logo">ProA</h2>
+        <div class="menu">
+            <button id="tab1" class="act" onclick="view('home')">Accueil</button>
+            <button id="tab4" onclick="view('prof')">Mon Profil</button>
+            <button id="tab2" onclick="view('gigs')">Mes Gigs</button>
+            <button id="tab3" onclick="view('hist')">Historique</button>
+            <button class="out" onclick="exit()">Quitter</button>
+        </div>
+    </div>
+
+    <!-- Contenu Principal -->
+    <div class="main">
+        <!-- En-tête -->
+        <div class="head">
+            <h1>Espace Freelancer</h1>
+            <div class="user">
+                <span>Bienvenue, </span>
+                <strong id="name">Pro</strong>
+            </div>
+        </div>
+
+        <!-- Section 1 : Accueil / Vue d'ensemble -->
+        <div id="home" class="page">
+            <div class="grid">
+                <div class="card">
+                    <h3>Commandes</h3>
+                    <p class="num">0</p>
+                </div>
+                <div class="card">
+                    <h3>Gains</h3>
+                    <p class="num">0 HTG</p>
+                </div>
+                <div class="card">
+                    <h3>Avis</h3>
+                    <p class="num">--</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 4 : Gestion du Profil Freelancer (Fiverr style) -->
+<div id="prof" class="page hidden">
+    <h2>Compléter mon profil professionnel</h2>
+    <form class="box add" onsubmit="saveProf(event)">
+        <div class="item">
+            <label>Photo ou logo du profil</label>
+            <input type="file" id="file" accept="image/*">
+        </div>
+        <div class="item">
+            <label>Type de service (Métier)</label>
+            <input type="text" id="job" required placeholder="Ex: Graphiste & Designer Web">
+        </div>
+        <div class="item">
+            <label>Description (Bio courte)</label>
+            <input type="text" id="bio" required placeholder="Ex: Spécialiste en création d'identité visuelle...">
+        </div>
+        <div class="item">
+            <label>À propos (Détails de vos compétences)</label>
+            <textarea id="info" required placeholder="Ex: Expérience de 3 ans avec Photoshop, Illustrator..."></textarea>
+        </div>
+        <button type="submit" class="btn">Enregistrer le profil</button>
+    </form>
+</div>
+
+        <!-- Section 2 : Mes Gigs (Services & Prix) -->
+        <div id="gigs" class="page hidden">
+            <h2>Gérer mes services (Fiverr Gigs)</h2>
+            <form class="box add" onsubmit="add(event)">
+                <div class="item">
+                    <label>Nom du service</label>
+                    <input type="text" id="titl" required placeholder="Ex: Création de logo moderne">
+                </div>
+                <!-- AJOUT DU NOUVEAU CHAMP DESCRIPTION -->
+    <div class="item">
+        <label>Description du service</label>
+        <input type="text" id="desc" required placeholder="Ex: Conception d'un logo unique en haute qualité sous 48h...">
+    </div>
+                <div class="item">
+                    <label>Prix (HTG)</label>
+                    <input type="number" id="pric" required placeholder="Ex: 5000">
+                </div>
+                <!-- AJOUT DU CHAMP IMAGE COVER ICI -->
+    <div class="item">
+        <label>Image de couverture du service (Cover)</label>
+        <input type="file" id="img" accept="image/*">
+    </div>
+
+            <div class="item">
+                <label>Hashtags Catégorie</label>
+                <input type="text" id="tags" required placeholder="Cliquez sur les suggestions ou écrivez...">
+    
+                <!-- Liste de suggestions de hashtags prédéfinis -->
+            <div class="tags-hint" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+        <span class="hint-btn" onclick="pickTag('graphique')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ graphique</span>
+        <span class="hint-btn" onclick="pickTag('design')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ design</span>
+        <span class="hint-btn" onclick="pickTag('web')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ web</span>
+        <span class="hint-btn" onclick="pickTag('code')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ code</span>
+        <span class="hint-btn" onclick="pickTag('audio')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ audio</span>
+        <span class="hint-btn" onclick="pickTag('texte')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ texte</span>
+             </div>
+            </div>
+                <button type="submit" class="btn">Ajouter</button>
+            </form>
+
+            <!-- AJOUT DU TITRE ET DE LA GRILLE D'AFFICHAGE EN DESSOUS DU FORMULAIRE -->
+<h3 style="margin-top: 35px; color: #1e293b;">Mes services publiés</h3>
+<div id="list" class="grid">
+    <!-- Les Gigs créés s'afficheront dynamiquement ici -->
+</div>
+
+        <!-- Section 3 : Historique des demandes clients (Traçabilité) -->
+        <div id="hist" class="page hidden">
+            <h2>Historique des activités clients</h2>
+            <p>Toutes les actions et demandes des clients (nom, email, suivi) s'afficheront ici de manière sécurisée pour assurer la traçabilité.</p>
+            
+            <!-- Conteneur dynamique des transactions -->
+            <div id="logs" class="grid" style="margin-top: 20px;"></div>
+        </div>
+
+
+    <!-- Script Dynamique Local -->
+    <script>
+        // 1. Récupération du nom du freelancer connecté au chargement
+        window.onload = function() {
+            const user = localStorage.getItem('user') || 'Freelancer';
+            document.getElementById('name').textContent = user;
+
+            if (typeof loadGigs === 'function') loadGigs();
+            if (typeof loadHist === 'function') loadHist();
+            if (typeof loadProf === 'function') loadProf();
+        };
+
+        // 2. Gestion de l'affichage des onglets
+        function view(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+    
+    const targetPage = document.getElementById(id);
+    if (targetPage) targetPage.classList.remove('hidden');
+    
+    // Nettoyage sécurisé des classes actives sur les boutons
+    ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
+        const btn = document.getElementById(t);
+        if (btn) btn.classList.remove('act');
+        });
+
+    // Activation du bon bouton
+    if (id === 'home' && document.getElementById('tab1')) document.getElementById('tab1').classList.add('act');
+    if (id === 'gigs' && document.getElementById('tab2')) document.getElementById('tab2').classList.add('act');
+    if (id === 'hist' && document.getElementById('tab3')) document.getElementById('tab3').classList.add('act');
+    if (id === 'prof' && document.getElementById('tab4')) document.getElementById('tab4').classList.add('act');
+    }
+
+
+        // 3. Déconnexion
+        function exit() {
+            localStorage.removeItem('user');
+            window.location.href = 'login.html';
+        }
+
+// 4. Ajout d'un Gig avec conversion de l'image de couverture
+async function add(e) {
+    e.preventDefault();
+    const user = document.getElementById('name').textContent.trim();
+    const titl = document.getElementById('titl').value;
+    const desc = document.getElementById('desc').value;
+    const pric = document.getElementById('pric').value;
+    const tags = document.getElementById('tags').value.toLowerCase().trim();
+    const files = document.getElementById('img').files;
+
+    // Fonction interne d'envoi vers API et stockage local
+    const sendGig = async (picData) => {
+        try {
+            const res = await fetch('/api/gigs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ user, titl, desc, pric, tags, pic: picData })
+            });
+            const data = await res.json();
+            if (res.ok && data.code === 'ok') {
+                alert(data.msg);
+
+           // Sauvegarde dans le localStorage
+                const gigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
+                gigs.push({
+                    id: data.data.id || "g" + Math.floor(Math.random() * 1000),
+                    user: user,
+                    titl: titl,
+                    desc: desc,
+                    pric: parseInt(pric),
+                    tags: tags,
+                    pic: picData // Image de couverture sauvegardée
+                });
+                localStorage.setItem('my_gigs', JSON.stringify(gigs));
+
+            // Réinitialisation complète du formulaire
+                document.getElementById('titl').value = '';
+                document.getElementById('desc').value = '';
+                document.getElementById('pric').value = '';
+                document.getElementById('img').value = '';
+                document.getElementById('tags').value = '';
+                
+                // Rafraîchit la liste affichée sous le formulaire
+                loadGigs();
+            }
+        } catch (err) {
+            alert("Erreur lors de l'ajout du service");
+        }
+    };
+
+    // Si une image de couverture est sélectionnée, on la convertit d'abord
+    if (files && files.length > 0) {
+        const read = new FileReader();
+        read.onloadend = async function() {
+            await sendGig(read.result);
+        };
+        read.readAsDataURL(files[0]);
+    } else {
+        await sendGig("");
+    }
+}
+
+// 5. Affichage des Gigs créés par le freelancer connecté dans son Dashboard
+function loadGigs() {
+    const list = document.getElementById('list');
+    if (!list) return;
+    
+    list.innerHTML = '';
+    const user = document.getElementById('name').textContent.trim();
+    const allGigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
+    
+    // Filtre uniquement les services créés par l'utilisateur actuel (Multi-compte)
+    const userGigs = allGigs.filter(g => g.user === user);
+
+    if (userGigs.length === 0) {
+        list.innerHTML = '<p class="empty" style="grid-column: 1 / -1;">Vous n\'avez pas encore créé de service.</p>';
+        return;
+    }
+
+    userGigs.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        
+        // Affiche l'image de couverture si elle existe
+        const imgHtml = item.pic 
+            ? `<img src="${item.pic}" class="cover" alt="Cover">`
+            : `<div class="cover empty-img">Aucune image</div>`;
+
+        card.innerHTML = `
+            ${imgHtml}
+            <h3 style="margin-top: 12px; color: #1e293b; text-transform: none; font-size: 16px;">${item.titl}</h3>
+            <p class="desc">${item.desc || ''}</p>
+            <p class="num" style="margin-top: 10px;">${item.pric} HTG</p>
+        `;
+        list.appendChild(card);
+    });
+}
+
+
+// Sauvegarde les données du profil dans le localStorage de manière isolée
+async function saveProf(e) {
+    e.preventDefault();
+    
+     const user = localStorage.getItem('user');
+    const files = document.getElementById('file').files;
+    const job = document.getElementById('job').value;
+    const bio = document.getElementById('bio').value;
+    const info = document.getElementById('info').value;
+
+    const body = { user, job, bio, info, pic: "" };
+
+     // Fonction interne pour envoyer les données à l'API
+    const sendData = async () => {
+        try {
+            const res = await fetch('/api/prof', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            const data = await res.json();
+            if (data.code === 'ok') {
+                alert(data.msg);
+
+                localStorage.setItem('prof_' + user, JSON.stringify(body));
+
+                if (body.pic) {
+                    const img = document.getElementById('logo');
+                    if (img) {
+                        img.src = body.pic;
+                        img.style.display = 'block';
+                    }
+                }
+            } else {
+                alert("Erreur: " + data.msg);
+            }
+        } catch (err) {
+            console.error(err);
+            alert("Erreur de sauvegarde de profil");
+        }
+    };
+    
+    // Si l'utilisateur a sélectionné un fichier, on le convertit d'abord
+    if (files && files.length > 0) {
+        const read = new FileReader();
+        read.onloadend = async function() {
+            body.pic = read.result; 
+            await sendData(); // Ici, le await fonctionne car la fonction anonyme parente possède bien "async"
+        };
+        read.readAsDataURL(files[0]);
+    } else {
+        // Si pas de fichier, on envoie directement sans attendre de FileReader
+        await sendData(); 
+    }
+}
+
+// Charge les données du profil dans les cases si elles existent déjà
+async function loadProf() {
+    const user = localStorage.getItem('user');
+    try {
+        const res = await fetch(`/api/prof?user=${encodeURIComponent(user)}`);
+        const result = await res.json();
+        if (result.code === 'ok' && result.data) {
+            const d = result.data;
+            document.getElementById('job').value = d.job || "";
+            document.getElementById('bio').value = d.bio || "";
+            document.getElementById('info').value = d.info || "";
+            if (d.pic) {
+                const img = document.getElementById('logo');
+                img.src = d.pic;
+                img.style.display = 'block';
+            }
+        }
+    } catch (err) {
+        console.error("Erreur de chargement du profil", err);
+    }
+}
+
+
+// Permet d'ajouter intelligemment un hashtag sélectionné dans la case de saisie
+function pickTag(tag) {
+    const box = document.getElementById('tags');
+    let val = box.value.trim();
+
+    // Si la case contient déjà ce hashtag, on ne fait rien pour éviter les doublons
+    if (val.includes(tag)) return;
+
+    if (val === '') {
+        // Si la case est vide, on ajoute le tag directement
+        box.value = tag;
+    } else {
+        // Si elle contient déjà des mots, on ajoute un espace avant le nouveau tag
+        box.value = val + ' ' + tag;
+    }
+    box.focus(); // Remet le curseur actif dans la case de texte
+}
+
+
+// 6. Affichage des commandes payées et des identifiants clients (Traçabilité)
+function loadHist() {
+    const box = document.getElementById('logs');
+    if (!box) return;
+
+    box.innerHTML = '';
+    const vend = document.getElementById('name').textContent.trim();
+    const allHist = JSON.parse(localStorage.getItem('hist') || '[]');
+
+    // Filtre uniquement les commandes reçues par ce freelancer connecté
+    const myOrders = allHist.filter(h => h.vend === vend);
+
+    // Mise à jour automatique des compteurs de la Vue d'ensemble (Accueil Dashboard)
+    let total = 0;
+    myOrders.forEach(o => total += parseInt(o.gain || 0));
+    
+    const revBox = document.getElementById('rev');
+    const ordBox = document.getElementById('ord');
+    if (revBox) revBox.textContent = total + ' HTG';
+    if (ordBox) ordBox.textContent = myOrders.length;
+
+    if (myOrders.length === 0) {
+        box.innerHTML = '<div class="box empty" style="grid-column: 1 / -1;">Aucune activité récente pour le moment.</div>';
+        return;
+    }
+
+    // Affichage de chaque transaction sous forme de carte de traçabilité
+    myOrders.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.style.textAlign = 'left';
+        card.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span style="font-size:12px; font-weight:bold; color:#0070f3;">Reçu #${item.id}</span>
+                <span style="background:#dcfce7; color:#166534; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:bold;">
+                    ${item.stat || 'Payé'}
+                </span>
+            </div>
+            <h3 style="margin:0 0 8px 0; color:#1e293b; text-transform:none; font-size:16px;">${item.titl}</h3>
+            <p style="margin:4px 0; font-size:13px; color:#334155;"><strong>Client :</strong> ${item.name}</p>
+            <p style="margin:4px 0; font-size:13px; color:#334155;"><strong>Contact :</strong> ${item.mail}</p>
+            <p style="margin:4px 0; font-size:13px; color:#334155;"><strong>MonCash :</strong> ${item.phone}</p>
+            <p style="margin:8px 0 0 0; font-size:13px; color:#64748b; background:#f8fafc; padding:8px; border-radius:6px;">
+                <strong>Consignes :</strong> ${item.need || 'En attente de détails...'}
+            </p>
+            <p class="num" style="margin-top:12px; font-size:18px;">+ ${item.gain} HTG</p>
+        `;
+        box.appendChild(card);
+    });
+}
+
+    </script>
+
+    
+</body>
+</html>

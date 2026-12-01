@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency - Connexion / Inscription</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="p-log">
+        <!-- Onglets de Navigation -->
+        <div class="tabs">
+            <button id="tab1" class="act" onclick="show('log')">Connexion</button>
+            <button id="tab2" onclick="show('reg')">Inscription</button>
+        </div>
+
+        <!-- Formulaire de Connexion -->
+        <form id="log" class="form" onsubmit="send(event, 'log')">
+            <h2>Se connecter</h2>
+            <div class="item">
+                <label>Email ou Téléphone</label>
+                <input type="text" id="user" required>
+            </div>
+            <div class="item">
+                <label>Mot de passe</label>
+                <input type="password" id="pass" required>
+            </div>
+            <button type="submit" class="btn">Entrer</button>
+        </form>
+
+        <!-- Formulaire d'Inscription (Freelancers) -->
+        <form id="reg" class="form hidden" onsubmit="send(event, 'reg')">
+            <h2>Devenir Freelance</h2>
+            <div class="item">
+                <label>Nom ou Entreprise</label>
+                <input type="text" id="name" required>
+            </div>
+            <div class="item">
+                <label>Email</label>
+                <input type="email" id="mail" required>
+            </div>
+            <div class="item">
+                <label>Téléphone</label>
+                <input type="tel" id="phone" required>
+            </div>
+            <div class="item">
+                <label>Mot de passe</label>
+                <input type="password" id="wrd" required>
+            </div>
+            <button type="submit" class="btn">Créer</button>
+        </form>
+    </div>
+
+
+    <!-- Script de Dynamisme Local -->
+    <script>
+        function show(type) {
+            const log = document.getElementById('log');
+            const reg = document.getElementById('reg');
+            const t1 = document.getElementById('tab1');
+            const t2 = document.getElementById('tab2');
+
+            if (type === 'log') {
+                log.classList.remove('hidden');
+                reg.classList.add('hidden');
+                t1.classList.add('act');
+                t2.classList.remove('act');
+            } else {
+                reg.classList.remove('hidden');
+                log.classList.add('hidden');
+                t2.classList.add('act');
+                t1.classList.remove('act');
+            }
+        }
+
+        async function send(e, type) {
+            e.preventDefault();
+            //
+            const body = { type: type };
+
+            if (type === 'log') {
+                body.user = document.getElementById('user').value;
+                body.pass = document.getElementById('pass').value;
+                // AJOUT : On envoie les comptes enregistrés au serveur local
+                body.list = JSON.parse(localStorage.getItem('users') || '[]');
+            } else {
+                body.name = document.getElementById('name').value;
+                body.mail = document.getElementById('mail').value;
+                body.phone = document.getElementById('phone').value;
+                body.pass = document.getElementById('wrd').value;
+            }
+
+            try {
+                //
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+
+                const data = await res.json();
+
+                if (data.code === 'ok') {
+                    alert(data.msg);
+                    if (type === 'log') {
+                        localStorage.setItem('user', data.data.user);
+                        window.location.href = 'dashboard.html';
+                    } else {
+                        // AJOUT : On sauvegarde le compte dans la mémoire du navigateur
+                        const list = JSON.parse(localStorage.getItem('users') || '[]');
+                        list.push({
+                            name: body.name,
+                            mail: body.mail,
+                            phone: body.phone,
+                            pass: body.pass
+                        });
+                        localStorage.setItem('users', JSON.stringify(list));
+                        //
+                        show('log');
+                    }
+                } else {
+                    alert('Erreur: ' + data.msg);
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Erreur de connexion au serveur');
+            }
+        }
+    </script>
+
+     
+</body>
+</html>

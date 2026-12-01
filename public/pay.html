@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency | Paiement MonCash</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-pay">
+
+    <div class="top">
+        <a href="gigs.html" class="logo">← Annuler le paiement</a>
+    </div>
+
+    <div class="main">
+        <!-- Résumé du service à régler -->
+        <div class="info-bar">
+            <div>
+                <span class="tag">Commande sécurisée</span>
+                <h2 id="titl">Chargement...</h2>
+                <p>Vendeur : <strong id="user">...</strong></p>
+            </div>
+            <div class="pric-box">
+                <span id="pric">0</span> HTG
+            </div>
+        </div>
+
+        <!-- Formulaire de paiement MonCash -->
+        <div class="box">
+            <div class="mc-head">
+                <h3>Paiement via MonCash</h3>
+                <span class="badge">Sécurisé</span>
+            </div>
+            <p class="hint">Complétez vos informations et réglez la commande pour accéder à votre espace de suivi et de discussion.</p>
+            
+            <form onsubmit="payNow(event)">
+                <div class="item">
+                    <label>Nom et Prénom</label>
+                    <input type="text" id="name" required placeholder="Ex: Jean Baptiste">
+                </div>
+                <div class="item">
+                    <label>Email ou Téléphone de contact</label>
+                     <input type="text" id="mail" required placeholder="Ex: jean@mail.ht ou 37112233">
+                </div>
+                <div class="item">
+                    <label>Numéro MonCash (8 chiffres)</label>
+                    <input type="tel" id="num" required placeholder="Ex: 37112233">
+                </div>
+                <button type="submit" class="btn mc-btn">Confirmer et Payer</button>
+            </form>
+        </div>
+    </div>
+
+
+    <script>
+        window.onload = function() {
+            const params = new URLSearchParams(window.location.search);
+            const user = params.get('user');
+            const titl = params.get('titl');
+            const pric = params.get('pric');
+
+            if (!user || !titl || !pric) {
+                window.location.href = 'gigs.html';
+                return;
+            }
+
+            document.getElementById('user').textContent = user;
+            document.getElementById('titl').textContent = titl;
+            document.getElementById('pric').textContent = pric;
+        };
+
+        async function payNow(e) {
+            e.preventDefault();
+            const body = {
+                name: document.getElementById('name').value.trim(),
+                mail: document.getElementById('mail').value.trim(),
+                num: document.getElementById('num').value.trim(),
+                pric: document.getElementById('pric').textContent,
+                titl: document.getElementById('titl').textContent,
+                user: document.getElementById('user').textContent
+            };
+
+           try {
+                const res = await fetch('/api/pay', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const result = await res.json();
+
+                if (res.ok && result.code === 'ok') {
+                    const ord = result.data;
+
+                    // Mise en attente de la transaction avant validation du PIN sur mc.html
+                    localStorage.setItem('pend_' + ord.id, JSON.stringify(ord));
+
+                    // Redirection vers le portail MonCash (mc.html) avec le montant automatique
+                    window.location.href = result.url;
+                } else {
+                    alert('Erreur : ' + result.msg);
+                }
+            } catch (err) {
+                alert('Erreur de connexion au service MonCash');
+            }
+        }
+    </script>
+
+    
+</body>
+</html>

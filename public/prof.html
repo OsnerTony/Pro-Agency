@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency | Profil Freelancer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-prof">
+
+    <!-- En-tête -->
+    <div class="top">
+        <a href="gigs.html" class="logo">← Retour aux services</a>
+    </div>
+
+    <!-- Conteneur principal de la fiche -->
+    <div class="main">
+        <!-- Carte d'identité du Freelancer -->
+        <div class="card">
+            <div class="head">
+                <div id="avatar"></div>
+                <div>
+                    <h1 id="name" class="name">Chargement...</h1>
+                    <span id="job" class="job">Freelancer</span>
+                </div>
+            </div>
+
+            <p id="bio" class="bio"></p>
+
+            <div class="box">
+                <h3>À propos</h3>
+                <p id="info" class="info">Aucune information supplémentaire renseignée.</p>
+            </div>
+        </div>
+
+        <!-- Services proposés par ce Freelancer -->
+        <h2 class="sub">Services proposés</h2>
+        <div id="list" class="grid"></div>
+    </div>
+
+
+    <script>
+        window.onload = async function() {
+            const params = new URLSearchParams(window.location.search);
+            const user = params.get('user');
+
+            if (!user) {
+                window.location.href = 'gigs.html';
+                return;
+            }
+
+            document.getElementById('name').textContent = user;
+
+            // 1. Récupération des données du profil depuis l'API
+            let prof = { job: '', bio: '', info: '', pic: '' };
+            try {
+                const res = await fetch(`/api/prof?user=${encodeURIComponent(user)}`);
+                const result = await res.json();
+                if (res.ok && result.code === 'ok' && result.data) {
+                    prof = result.data;
+                }
+            } catch (err) {
+                console.error("Erreur API profil", err);
+            }
+
+             // Secours local si le serveur Vercel a réinitialisé la mémoire RAM
+            const saved = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
+            if (!prof.job && saved) {
+                prof = saved;
+            } 
+
+            // 2. Injection des informations du profil
+            document.getElementById('job').textContent = prof.job || 'Freelancer Pro-Agency';
+            document.getElementById('bio').textContent = prof.bio || '';
+            document.getElementById('info').textContent = prof.info || 'Ce professionnel n\'a pas encore complété sa présentation.';
+
+            // Photo ou initiale
+            const letter = user.charAt(0).toUpperCase();
+            document.getElementById('avatar').innerHTML = prof.pic
+                ? `<img src="${prof.pic}" class="pic" alt="Logo">`
+                : `<div class="fake">${letter}</div>`;
+
+                // 3. Chargement des Gigs de ce freelancer
+            loadUserGigs(user);
+        };
+
+        async function loadUserGigs(user) {
+            let all = [];
+            try {
+                const res = await fetch('/api/gigs');
+                const result = await res.json();
+                if (res.ok && result.data) all = result.data;
+            } catch (err) {}
+
+            // Fusion avec les Gigs locaux
+            const local = JSON.parse(localStorage.getItem('my_gigs') || '[]');
+            all = all.concat(local);
+
+            // Filtre uniquement les services de ce freelancer (sans doublons d'ID)
+            const unique = [];
+            const seen = new Set();
+            all.forEach(g => {
+                if (g.user === user && !seen.has(g.id)) {
+                    seen.add(g.id);
+                    unique.push(g);
+                }
+            });
+
+            const list = document.getElementById('list');
+            if (unique.length === 0) {
+                list.innerHTML = '<p class="empty">Aucun service actif pour le moment.</p>';
+                return;
+            }
+
+             unique.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.innerHTML = `
+                    <div>
+                        <h4>${item.titl}</h4>
+                        <p>${item.desc || ''}</p>
+                    </div>
+                    <div class="act">
+    <span class="pric">${item.pric} HTG</span>
+    <button class="btn" onclick="window.location.href='pay.html?user=${encodeURIComponent(user)}&titl=${encodeURIComponent(item.titl)}&pric=${item.pric}'">Commander</button>
+</div>
+                `;
+                list.appendChild(div);
+            });
+        }
+    </script>
+
+    
+</body>
+</html>
