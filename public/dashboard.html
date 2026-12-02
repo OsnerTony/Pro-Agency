@@ -403,10 +403,25 @@ function togProf() {
     }
 }
 
+// Petite fonction utilitaire pour obtenir toujours le même identifiant propre
+function getU() {
+    let raw = localStorage.getItem('user');
+    if (raw) {
+        try {
+            const obj = JSON.parse(raw);
+            return obj.name || obj.email || raw;
+        } catch (e) {
+            return raw.trim();
+        }
+    }
+    const domName = document.getElementById('name');
+    return domName ? domName.textContent.trim() : 'Freelancer';
+}
+
 // Sauvegarde le profil et met à jour l'aperçu + le bouton unique
 async function saveProf(e) {
     e.preventDefault();
-    const user = localStorage.getItem('user') || document.getElementById('name').textContent.trim();
+    const user = getU();
     const old = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
 
     const files = document.getElementById('file').files;
@@ -414,7 +429,6 @@ async function saveProf(e) {
     const bio = document.getElementById('bio').value;
     const info = document.getElementById('info').value;
 
-    // Conserve l'ancienne photo si aucune nouvelle n'est choisie lors d'une modification
     const body = { user, job, bio, info, pic: old ? old.pic : "" };
 
     const sendData = async () => {
@@ -427,10 +441,10 @@ async function saveProf(e) {
             const data = await res.json();
 
             if (data.code === 'ok') {
-                alert(data.msg);
                 localStorage.setItem('prof_' + user, JSON.stringify(body));
                 renderProf(body);
                 document.getElementById('p-form').classList.add('hidden');
+                alert(data.msg);
             } else {
                 alert("Erreur: " + data.msg);
             }
@@ -451,16 +465,25 @@ async function saveProf(e) {
     }
 }
 
-// Charge le profil existant (API ou stockage local) et règle le bouton unique
+// Charge le profil existant sans jamais l'écraser par un objet vide
 async function loadProf() {
-    const user = localStorage.getItem('user') || document.getElementById('name').textContent.trim();
+    const user = getU();
     let d = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
 
     try {
         const res = await fetch(`/api/prof?user=${encodeURIComponent(user)}`);
         const result = await res.json();
-        if (result.code === 'ok' && result.data) {
+        // On n'accepte la donnée du serveur QUE si elle contient vraiment un métier (job)
+        if (result.code === 'ok' && result.data && result.data.job) {
             d = result.data;
+            localStorage.setItem('prof_' + user, JSON.stringify(d));
+        } else if (d && d.job) {
+            // Si le serveur a redémarré et oublié le profil, on lui renvoie automatiquement !
+            fetch('/api/prof', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(d)
+            });
         }
     } catch (err) {}
 

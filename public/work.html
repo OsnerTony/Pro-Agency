@@ -32,7 +32,6 @@
 
             <!-- Boutons de décision réservés au Client -->
             <div id="acts" class="acts">
-                <button type="button" class="btn ok-btn" onclick="endOrd('Service terminé')">Confirmer la réception (Libérer le paiement)</button>
                 <button type="button" class="btn no-btn" onclick="endOrd('Service rejeté')">Service non rendu (Rejeter)</button>
             </div>
 
@@ -101,6 +100,16 @@
                 document.getElementById('form').classList.add('hidden');
                 document.getElementById('send').classList.remove('hidden');
                 document.getElementById('text').placeholder = 'Écrivez une réponse au client...';
+
+                const waitMsg = document.querySelector('#file .wait');
+                if (waitMsg) {
+                    waitMsg.textContent = 'Le paiement de ' + (ordData.gain || ordData.pric) + ' HTG est sécurisé en attente. Livrez le fichier ci-dessous pour débloquer vos gains.';
+                }
+
+                const formEl = document.getElementById('form');
+                if (formEl && formEl.parentElement && !ordData.need) {
+                    formEl.parentElement.classList.add('hidden');
+                }
             }
 
             // Affichage des informations de base
@@ -116,14 +125,23 @@
 
             // Si un fichier a déjà été livré, affiche le bouton de téléchargement
             if (ordData.work) {
-                const fName = ordData.fName || 'Livrable_ProAgency';
-                document.getElementById('file').innerHTML = `
-                    <div class="ready">
-                        <p><strong>Fichier livré : ${fName}</strong></p>
-                        <a href="${ordData.work}" download="${fName}" class="btn dl-btn">Télécharger le fichier</a>
-                    </div>
-                `;
-            }
+    const fName = ordData.fName || 'Livrable_ProAgency';
+    if (role === 'vend') {
+        document.getElementById('file').innerHTML = `
+            <div class="ready">
+                <p><strong>✅ Fichier livré au client : ${fName}</strong></p>
+            </div>
+        `;
+    } else {
+        document.getElementById('file').innerHTML = `
+            <div class="ready">
+                <p><strong>Fichier livré : ${fName}</strong></p>
+                <p class="wait">⚠️ Télécharger ce fichier validera automatiquement la livraison et libérera le paiement au freelancer.</p>
+                <button type="button" class="btn ok-btn" onclick="dlWork()">Télécharger et valider le service</button>
+            </div>
+        `;
+    }
+}
 
             await loadChat();
         };
@@ -173,6 +191,49 @@
                 alert('Erreur de communication avec le serveur');
             }
         }
+
+        async function dlWork() {
+    if (!ordData || !ordData.work) return;
+    const fName = ordData.fName || 'Livrable_ProAgency';
+
+    if (ordData.stat !== 'Service terminé') {
+        const ok = confirm('Télécharger ce fichier validera la réception du service et libérera le paiement au freelancer. Continuer ?');
+        if (!ok) return;
+
+        try {
+            const res = await fetch('/api/work', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'stat', id: ordData.id, stat: 'Service terminé' })
+            });
+            const result = await res.json();
+
+            if (res.ok && result.code === 'ok') {
+                ordData.stat = 'Service terminé';
+                const hist = JSON.parse(localStorage.getItem('hist') || '[]');
+                const idx = hist.findIndex(h => h.id === ordData.id);
+                if (idx !== -1) {
+                    hist[idx].stat = 'Service terminé';
+                    localStorage.setItem('hist', JSON.stringify(hist));
+                }
+                updateStatUI('Service terminé');
+            } else {
+                alert('Erreur lors de la validation du paiement.');
+                return;
+            }
+        } catch (err) {
+            alert('Erreur de communication avec le serveur');
+            return;
+        }
+    }
+
+    const link = document.createElement('a');
+    link.href = ordData.work;
+    link.download = fName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
 
         // 2. Appel à /api/work pour enregistrer les consignes
         async function saveNeed(e) {
@@ -307,12 +368,11 @@
                             localStorage.setItem('hist', JSON.stringify(hist));
                         }
 
-                        document.getElementById('file').innerHTML = `
-                            <div class="ready">
-                                <p><strong>Fichier livré : ${fName}</strong></p>
-                                <a href="${data}" download="${fName}" class="btn dl-btn">Télécharger le fichier</a>
-                            </div>
-                        `;
+                    document.getElementById('file').innerHTML = `
+                        <div class="ready">
+                            <p><strong>✅ Fichier livré au client : ${fName}</strong></p>
+                        </div>
+                    `;
                         await postChat(ordData.vend || ordData.user, 'Fichier livré : ' + fName);
                         alert('Fichier envoyé avec succès au client !');
                     } else {
