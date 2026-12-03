@@ -174,6 +174,9 @@
 
     <!-- Script Dynamique Local -->
     <script>
+        
+      let myGigs = []; // Liste chargée depuis Supabase
+
         // 1. Récupération du nom du freelancer connecté au chargement
         window.onload = function() {
             const user = localStorage.getItem('user') || 'Freelancer';
@@ -188,31 +191,33 @@
         function view(id) {
             document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
     
-    const targetPage = document.getElementById(id);
-    if (targetPage) targetPage.classList.remove('hidden');
-    
-    // Nettoyage sécurisé des classes actives sur les boutons
-    ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
-        const btn = document.getElementById(t);
-        if (btn) btn.classList.remove('act');
-        });
+            const targetPage = document.getElementById(id);
+            if (targetPage) targetPage.classList.remove('hidden');
+            
+            ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
+                const btn = document.getElementById(t);
+                if (btn) btn.classList.remove('act');
+            });
 
-    // Activation du bon bouton
-   if (id === 'home' && document.getElementById('tab1')) {
-    document.getElementById('tab1').classList.add('act');
-    if (typeof loadHist === 'function') loadHist();
-     }
+            if (id === 'home' && document.getElementById('tab1')) {
+                document.getElementById('tab1').classList.add('act');
+                if (typeof loadHist === 'function') loadHist();
+            }
 
-    if (id === 'gigs' && document.getElementById('tab2')) document.getElementById('tab2').classList.add('act');
+            if (id === 'gigs' && document.getElementById('tab2')) {
+                document.getElementById('tab2').classList.add('act');
+                if (typeof loadGigs === 'function') loadGigs();
+            }
 
-    if (id === 'hist' && document.getElementById('tab3')) {
-    document.getElementById('tab3').classList.add('act');
-    if (typeof loadHist === 'function') loadHist();
-     }
+            if (id === 'hist' && document.getElementById('tab3')) {
+                document.getElementById('tab3').classList.add('act');
+                if (typeof loadHist === 'function') loadHist();
+            }
 
-    if (id === 'prof' && document.getElementById('tab4')) document.getElementById('tab4').classList.add('act');
-    }
-
+            if (id === 'prof' && document.getElementById('tab4')) {
+                document.getElementById('tab4').classList.add('act');
+            }
+        }
 
         // 3. Déconnexion
         function exit() {
@@ -220,173 +225,162 @@
             window.location.href = 'login.html';
         }        
 
-// Affiche ou masque le formulaire (et réinitialise le mode édition à la fermeture)
-function togForm(keep) {
-    const form = document.getElementById('form');
-    const btn = document.getElementById('plus');
-    if (!form || !btn) return;
+        // Affiche ou masque le formulaire
+        function togForm(keep) {
+            const form = document.getElementById('form');
+            const btn = document.getElementById('plus');
+            if (!form || !btn) return;
 
-    if (!keep) {
-        form.classList.toggle('hidden');
-    } else {
-        form.classList.remove('hidden');
-    }
-
-    if (form.classList.contains('hidden')) {
-        btn.textContent = '+ Créer un service';
-        document.getElementById('edit').value = '';
-        form.reset();
-        form.querySelector('button[type="submit"]').textContent = 'Ajouter';
-    } else {
-        btn.textContent = '✕ Fermer';
-    }
-}
-
-// 4. Ajout OU Modification d'un Gig
-async function add(e) {
-    e.preventDefault();
-    const editId = document.getElementById('edit').value;
-    const user = document.getElementById('name').textContent.trim();
-    const titl = document.getElementById('titl').value;
-    const desc = document.getElementById('desc').value;
-    const pric = document.getElementById('pric').value;
-    const tags = document.getElementById('tags').value.toLowerCase().trim();
-    const files = document.getElementById('img').files;
-
-    const sendGig = async (picData) => {
-        try {
-            const method = editId ? 'PUT' : 'POST';
-            const res = await fetch('/api/gigs', {
-                method: method,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: editId, user, titl, desc, pric, tags, pic: picData })
-            });
-            const data = await res.json();
-
-            if (res.ok && data.code === 'ok') {
-                alert(data.msg);
-                const gigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-
-                if (editId) {
-                    const idx = gigs.findIndex(g => g.id === editId);
-                    if (idx !== -1) {
-                        gigs[idx].titl = titl;
-                        gigs[idx].desc = desc;
-                        gigs[idx].pric = parseInt(pric);
-                        gigs[idx].tags = tags;
-                        if (picData) gigs[idx].pic = picData;
-                    }
-                } else {
-                    gigs.push({
-                        id: data.data.id || "g" + Math.floor(Math.random() * 1000),
-                        user: user,
-                        titl: titl,
-                        desc: desc,
-                        pric: parseInt(pric),
-                        tags: tags,
-                        pic: picData
-                    });
-                }
-
-                localStorage.setItem('my_gigs', JSON.stringify(gigs));
-                togForm();
-                loadGigs();
+            if (!keep) {
+                form.classList.toggle('hidden');
+            } else {
+                form.classList.remove('hidden');
             }
-        } catch (err) {
-            alert("Erreur lors de l'enregistrement du service");
+
+            if (form.classList.contains('hidden')) {
+                btn.textContent = '+ Créer un service';
+                document.getElementById('edit').value = '';
+                form.reset();
+                form.querySelector('button[type="submit"]').textContent = 'Ajouter';
+            } else {
+                btn.textContent = '✕ Fermer';
+            }
         }
-    };
 
-    if (files && files.length > 0) {
-        const read = new FileReader();
-        read.onloadend = async function() {
-            await sendGig(read.result);
-        };
-        read.readAsDataURL(files[0]);
-    } else {
-        await sendGig("");
-    }
-}
+        // 4. Ajout OU Modification d'un Gig directement dans Supabase
+        async function add(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit').value;
+            const user = document.getElementById('name').textContent.trim();
+            const titl = document.getElementById('titl').value;
+            const desc = document.getElementById('desc').value;
+            const pric = document.getElementById('pric').value;
+            const tags = document.getElementById('tags').value.toLowerCase().trim();
+            const files = document.getElementById('img').files;
 
-// 5. Affichage des Gigs avec petites icônes au clic
-function loadGigs() {
-    const list = document.getElementById('list');
-    if (!list) return;
-    
-    list.innerHTML = '';
-    const user = document.getElementById('name').textContent.trim();
-    const allGigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-    const userGigs = allGigs.filter(g => g.user === user);
+            // Conserve l'ancienne image si on modifie un service sans changer de photo
+            const old = editId ? myGigs.find(g => g.id === editId) : null;
 
-    if (userGigs.length === 0) {
-        list.innerHTML = '<p class="empty full">Vous n\'avez pas encore créé de service.</p>';
-        return;
-    }
+            const sendGig = async (picData) => {
+                try {
+                    const method = editId ? 'PUT' : 'POST';
+                    const res = await fetch('/api/gigs', {
+                        method: method,
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: editId, user, titl, desc, pric, tags, pic: picData })
+                    });
+                    const data = await res.json();
 
-    userGigs.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'card gig';
-        
-        card.onclick = function() {
-            this.classList.toggle('show');
-        };
+                    if (res.ok && data.code === 'ok') {
+                        alert(data.msg);
+                        togForm();
+                        await loadGigs(); // Recharge la liste à jour depuis Supabase
+                    } else {
+                        alert('Erreur : ' + (data.msg || 'Échec de l\'enregistrement'));
+                    }
+                } catch (err) {
+                    alert("Erreur lors de l'enregistrement du service");
+                }
+            };
 
-        const imgHtml = item.pic 
-            ? `<img src="${item.pic}" class="cover" alt="Cover">`
-            : `<div class="cover empty-img">Aucune image</div>`;
-
-        card.innerHTML = `
-            <div class="acts" onclick="event.stopPropagation()">
-                <button type="button" class="icon mod" title="Modifier" onclick="editGig('${item.id}')">✏️</button>
-                <button type="button" class="icon del" title="Supprimer" onclick="delGig('${item.id}')">🗑️</button>
-            </div>
-            ${imgHtml}
-            <h3 class="titl">${item.titl}</h3>
-            <p class="desc">${item.desc || ''}</p>
-            <p class="num">${item.pric} HTG</p>
-        `;
-        list.appendChild(card);
-    });
-}
-
-// Prépare le formulaire pour modifier un Gig
-function editGig(id) {
-    const gigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-    const item = gigs.find(g => g.id === id);
-    if (!item) return;
-
-    document.getElementById('edit').value = item.id;
-    document.getElementById('titl').value = item.titl;
-    document.getElementById('desc').value = item.desc || '';
-    document.getElementById('pric').value = item.pric;
-    document.getElementById('tags').value = item.tags || '';
-
-    const form = document.getElementById('form');
-    form.querySelector('button[type="submit"]').textContent = 'Enregistrer les modifications';
-    togForm(true);
-    form.scrollIntoView({ behavior: 'smooth' });
-}
-
-// Supprime un Gig via /api/gigs
-async function delGig(id) {
-    if (!confirm('Voulez-vous vraiment supprimer ce service ?')) return;
-
-    try {
-        const res = await fetch(`/api/gigs?id=${encodeURIComponent(id)}`, {
-            method: 'DELETE'
-        });
-        const result = await res.json();
-
-        if (res.ok && result.code === 'ok') {
-            let gigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-            gigs = gigs.filter(g => g.id !== id);
-            localStorage.setItem('my_gigs', JSON.stringify(gigs));
-            loadGigs();
+            if (files && files.length > 0) {
+                const read = new FileReader();
+                read.onloadend = async function() {
+                    await sendGig(read.result);
+                };
+                read.readAsDataURL(files[0]);
+            } else {
+                await sendGig(old ? old.pic : "");
+            }
         }
-    } catch (err) {
-        alert('Erreur lors de la suppression');
-    }
-}
+
+        // 5. Affichage des Gigs depuis Supabase (/api/gigs)
+        async function loadGigs() {
+            const list = document.getElementById('list');
+            if (!list) return;
+            
+            const user = document.getElementById('name').textContent.trim();
+
+            try {
+                const res = await fetch('/api/gigs');
+                const result = await res.json();
+                const allGigs = (res.ok && result.data) ? result.data : [];
+                myGigs = allGigs.filter(g => g.user === user);
+            } catch (err) {
+                myGigs = [];
+            }
+
+            list.innerHTML = '';
+
+            if (myGigs.length === 0) {
+                list.innerHTML = '<p class="empty full">Vous n\'avez pas encore créé de service.</p>';
+                return;
+            }
+
+            myGigs.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card gig';
+                
+                card.onclick = function() {
+                    this.classList.toggle('show');
+                };
+
+                const imgHtml = item.pic 
+                    ? `<img src="${item.pic}" class="cover" alt="Cover">`
+                    : `<div class="cover empty-img">Aucune image</div>`;
+
+                card.innerHTML = `
+                    <div class="acts" onclick="event.stopPropagation()">
+                        <button type="button" class="icon mod" title="Modifier" onclick="editGig('${item.id}')">✏️</button>
+                        <button type="button" class="icon del" title="Supprimer" onclick="delGig('${item.id}')">🗑️</button>
+                    </div>
+                    ${imgHtml}
+                    <h3 class="titl">${item.titl}</h3>
+                    <p class="desc">${item.desc || ''}</p>
+                    <p class="num">${item.pric} HTG</p>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        // Prépare le formulaire pour modifier un Gig
+        function editGig(id) {
+            const item = myGigs.find(g => g.id === id);
+            if (!item) return;
+
+            document.getElementById('edit').value = item.id;
+            document.getElementById('titl').value = item.titl;
+            document.getElementById('desc').value = item.desc || '';
+            document.getElementById('pric').value = item.pric;
+            document.getElementById('tags').value = item.tags || '';
+
+            const form = document.getElementById('form');
+            form.querySelector('button[type="submit"]').textContent = 'Enregistrer les modifications';
+            togForm(true);
+            form.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Supprime un Gig directement dans Supabase
+        async function delGig(id) {
+            if (!confirm('Voulez-vous vraiment supprimer ce service ?')) return;
+
+            try {
+                const res = await fetch(`/api/gigs?id=${encodeURIComponent(id)}`, {
+                    method: 'DELETE'
+                });
+                const result = await res.json();
+
+                if (res.ok && result.code === 'ok') {
+                    await loadGigs(); // Recharge la liste à jour depuis Supabase
+                } else {
+                    alert('Erreur : ' + (result.msg || 'Suppression impossible'));
+                }
+            } catch (err) {
+                alert('Erreur lors de la suppression');
+            }
+        }
+
+let myProf = null; // Profil chargé depuis Supabase
 
 // Ouvre ou ferme le formulaire de profil (#p-form)
 function togProf() {
@@ -403,7 +397,7 @@ function togProf() {
     }
 }
 
-// Petite fonction utilitaire pour obtenir toujours le même identifiant propre
+// Utilitaire pour récupérer le nom de l'utilisateur connecté
 function getU() {
     let raw = localStorage.getItem('user');
     if (raw) {
@@ -418,18 +412,17 @@ function getU() {
     return domName ? domName.textContent.trim() : 'Freelancer';
 }
 
-// Sauvegarde le profil et met à jour l'aperçu + le bouton unique
+// Sauvegarde le profil directement dans Supabase (/api/prof)
 async function saveProf(e) {
     e.preventDefault();
     const user = getU();
-    const old = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
 
     const files = document.getElementById('file').files;
     const job = document.getElementById('job').value;
     const bio = document.getElementById('bio').value;
     const info = document.getElementById('info').value;
 
-    const body = { user, job, bio, info, pic: old ? old.pic : "" };
+    const body = { user, job, bio, info, pic: myProf ? myProf.pic : "" };
 
     const sendData = async () => {
         try {
@@ -440,13 +433,13 @@ async function saveProf(e) {
             });
             const data = await res.json();
 
-            if (data.code === 'ok') {
-                localStorage.setItem('prof_' + user, JSON.stringify(body));
+            if (res.ok && data.code === 'ok') {
+                myProf = body;
                 renderProf(body);
                 document.getElementById('p-form').classList.add('hidden');
                 alert(data.msg);
             } else {
-                alert("Erreur: " + data.msg);
+                alert("Erreur: " + (data.msg || "Échec de sauvegarde"));
             }
         } catch (err) {
             alert("Erreur de sauvegarde de profil");
@@ -465,42 +458,31 @@ async function saveProf(e) {
     }
 }
 
-// Charge le profil existant sans jamais l'écraser par un objet vide
+// Charge le profil directement depuis Supabase (/api/prof)
 async function loadProf() {
     const user = getU();
-    let d = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
 
     try {
         const res = await fetch(`/api/prof?user=${encodeURIComponent(user)}`);
         const result = await res.json();
-        // On n'accepte la donnée du serveur QUE si elle contient vraiment un métier (job)
-        if (result.code === 'ok' && result.data && result.data.job) {
-            d = result.data;
-            localStorage.setItem('prof_' + user, JSON.stringify(d));
-        } else if (d && d.job) {
-            // Si le serveur a redémarré et oublié le profil, on lui renvoie automatiquement !
-            fetch('/api/prof', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(d)
-            });
+
+        if (res.ok && result.code === 'ok' && result.data && result.data.job) {
+            myProf = result.data;
+            document.getElementById('job').value = myProf.job || "";
+            document.getElementById('bio').value = myProf.bio || "";
+            document.getElementById('info').value = myProf.info || "";
+            renderProf(myProf);
+            return;
         }
     } catch (err) {}
 
-    if (d && d.job) {
-        document.getElementById('job').value = d.job || "";
-        document.getElementById('bio').value = d.bio || "";
-        document.getElementById('info').value = d.info || "";
-        renderProf(d);
-    } else {
-        document.getElementById('p-view').classList.add('hidden');
-        document.getElementById('p-btn').textContent = '+ Créer votre profil';
-    }
+    document.getElementById('p-view').classList.add('hidden');
+    document.getElementById('p-btn').textContent = '+ Créer votre profil';
 }
 
 // Affiche la carte de prévisualisation du profil et passe le bouton en mode "Modifier"
 function renderProf(d) {
-    const user = d.user || localStorage.getItem('user') || 'Freelancer';
+    const user = d.user || getU();
     document.getElementById('p-name').textContent = user;
     document.getElementById('p-job').textContent = d.job;
     document.getElementById('p-bio').textContent = d.bio;
@@ -522,22 +504,18 @@ function pickTag(tag) {
     const box = document.getElementById('tags');
     let val = box.value.trim();
 
-    // Si la case contient déjà ce hashtag, on ne fait rien pour éviter les doublons
     if (val.includes(tag)) return;
 
     if (val === '') {
-        // Si la case est vide, on ajoute le tag directement
         box.value = tag;
     } else {
-        // Si elle contient déjà des mots, on ajoute un espace avant le nouveau tag
         box.value = val + ' ' + tag;
     }
-    box.focus(); // Remet le curseur actif dans la case de texte
+    box.focus();
 }
 
 
-
-// 6. Affichage des commandes et des gains calculés par le backend (/api/dash)
+// 6. Affichage des commandes et des gains calculés par le backend (/api/work + Supabase)
 async function loadHist() {
     const box = document.getElementById('logs');
     const feed = document.getElementById('feed');
@@ -547,13 +525,12 @@ async function loadHist() {
     if (feed) feed.innerHTML = '';
 
     const vend = document.getElementById('name').textContent.trim();
-    const list = JSON.parse(localStorage.getItem('hist') || '[]');
 
     try {
         const res = await fetch('/api/work', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'dash', vend, list })
+            body: JSON.stringify({ type: 'dash', vend })
         });
         const result = await res.json();
         if (!res.ok || result.code !== 'ok') return;
@@ -592,16 +569,22 @@ async function loadHist() {
             }
         }
 
-        // 2. Affichage dans la colonne de droite : Messages en attente (#msgs)
+        // 2. Affichage dans la colonne de droite : Messages en attente (#msgs) depuis Supabase
         const msgBox = document.getElementById('msgs');
         if (msgBox) {
             msgBox.innerHTML = '';
             if (actv.length === 0) {
                 msgBox.innerHTML = '<p class="empty">Aucun message en attente.</p>';
             } else {
-                actv.forEach(item => {
-                    const chats = JSON.parse(localStorage.getItem('chat_' + item.id) || '[]');
-                    const last = chats.length > 0 ? chats[chats.length - 1].text : (item.need || 'Nouvelle commande payée');
+                for (const item of actv) {
+                    let last = item.need || 'Nouvelle commande payée';
+                    try {
+                        const cRes = await fetch(`/api/chat?id=${encodeURIComponent(item.id)}`);
+                        const cData = await cRes.json();
+                        if (cRes.ok && cData.msgs && cData.msgs.length > 0) {
+                            last = cData.msgs[cData.msgs.length - 1].text;
+                        }
+                    } catch (e) {}
 
                     const div = document.createElement('div');
                     div.className = 'chat';
@@ -614,7 +597,7 @@ async function loadHist() {
                         <p>${last}</p>
                     `;
                     msgBox.appendChild(div);
-                });
+                }
             }
         }
 

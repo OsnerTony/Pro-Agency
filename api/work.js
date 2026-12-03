@@ -1,5 +1,4 @@
-// Stockage temporaire en RAM (sera remplacé par la table "orders" de Supabase)
-const orders = {};
+import { db } from './db.js';
 
 export default async function handler(req, res) {
     // GET : Lire l'état d'une commande (?id=ORD-...)
@@ -9,15 +8,25 @@ export default async function handler(req, res) {
             return res.status(400).json({ code: 'err', msg: 'ID commande manquant' });
         }
 
+        const { data, error } = await db
+            .from('orders')
+            .select('*')
+            .eq('id', id)
+            .maybeSingle();
+
+        if (error) {
+            return res.status(500).json({ code: 'err', msg: 'Erreur lecture commande' });
+        }
+
         return res.status(200).json({
             code: 'ok',
-            data: orders[id] || null
+            data: data || null
         });
     }
 
     // POST : Gérer toutes les actions liées aux commandes
     if (req.method === 'POST') {
-        const { type, id, need, work, stat, vend, list } = req.body;
+        const { type, id, need, work, name, stat, vend } = req.body;
 
         if (!type) {
             return res.status(400).json({ code: 'err', msg: 'Type d\'action manquant' });
@@ -27,16 +36,19 @@ export default async function handler(req, res) {
         if (type === 'dash') {
             if (!vend) return res.status(400).json({ code: 'err', msg: 'Vendeur manquant' });
 
-            const clean = vend.trim().toLowerCase();
-            const all = Array.isArray(list) ? list : [];
+            const { data: mine, error } = await db
+                .from('orders')
+                .select('*')
+                .ilike('vend', vend.trim())
+                .order('created_at', { ascending: false });
 
-            const mine = all.filter(h => {
-                const owner = h.vend || h.user;
-                return !owner || owner.trim().toLowerCase() === clean;
-            });
+            if (error) {
+                return res.status(500).json({ code: 'err', msg: 'Erreur chargement dashboard' });
+            }
 
-            const actv = mine.filter(o => o.stat !== 'Service terminé' && o.stat !== 'Service rejeté');
-            const done = mine.filter(o => o.stat === 'Service terminé');
+            const list = mine || [];
+            const actv = list.filter(o => o.stat !== 'Service terminé' && o.stat !== 'Service rejeté');
+            const done = list.filter(o => o.stat === 'Service terminé');
 
             let gain = 0;
             done.forEach(o => {
@@ -49,7 +61,7 @@ export default async function handler(req, res) {
                     cnt: actv.length,
                     gain: gain,
                     actv: actv,
-                    logs: mine
+                    logs: list
                 }
             });
         }
@@ -59,20 +71,32 @@ export default async function handler(req, res) {
             return res.status(400).json({ code: 'err', msg: 'ID commande manquant' });
         }
 
-        if (!orders[id]) orders[id] = { id: id };
-
         // 1. Consignes du client
         if (type === 'need') {
             if (!need) return res.status(400).json({ code: 'err', msg: 'Consignes vides' });
-            orders[id].need = need.trim();
-            return res.status(200).json({ code: 'ok', msg: 'Consignes enregistrées', data: orders[id] });
+            const { data, error } = await db
+                .from('orders')
+                .update({ need: need.trim() })
+                .eq('id', id)
+                .select()
+                .single();
+
+            if (error) return res.status(500).json({ code: 'err', msg: 'Erreur enregistrement consignes' });
+            return res.status(200).json({ code: 'ok', msg: 'Consignes enregistrées', data });
         }
 
         // 2. Dépôt du livrable par le freelancer
         if (type === 'work') {
             if (!work) return res.status(400).json({ code: 'err', msg: 'Livrable vide' });
-            orders[id].work = work.trim();
-            return res.status(200).json({ code: 'ok', msg: 'Livrable envoyé au client', data: orders[id] });
+            const { data, error } = await db
+                .from('orders')
+                .update({ work: work.trim(), fname: name || 'Livrable_ProAgency' })
+                .eq('id', id)
+                .select()
+                .single();
+
+            if (error) return res.status(500).json({ code: 'err', msg: 'Erreur envoi livrable' });
+            return res.status(200).json({ code: 'ok', msg: 'Livrable envoyé au client', data });
         }
 
         // 3. Validation du séquestre par le client
@@ -80,8 +104,15 @@ export default async function handler(req, res) {
             if (stat !== 'Service terminé' && stat !== 'Service rejeté') {
                 return res.status(400).json({ code: 'err', msg: 'Statut non valide' });
             }
-            orders[id].stat = stat;
-            return res.status(200).json({ code: 'ok', msg: 'Statut mis à jour', data: orders[id] });
+            const { data, error } = await db
+                .from('orders')
+                .update({ stat })
+                .eq('id', id)
+                .select()
+                .single();
+
+            if (error) return res.status(500).json({ code: 'err', msg: 'Erreur mise à jour statut' });
+            return res.status(200).json({ code: 'ok', msg: 'Statut mis à jour', data });
         }
 
         return res.status(400).json({ code: 'err', msg: 'Action inconnue' });
@@ -89,4 +120,3 @@ export default async function handler(req, res) {
 
     return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });
 }
-

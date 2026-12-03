@@ -55,7 +55,7 @@
 
     <!-- Script de Dynamisme Local -->
     <script>
-        function show(type) {
+       function show(type) {
             const log = document.getElementById('log');
             const reg = document.getElementById('reg');
             const t1 = document.getElementById('tab1');
@@ -76,14 +76,11 @@
 
         async function send(e, type) {
             e.preventDefault();
-            //
             const body = { type: type };
 
             if (type === 'log') {
                 body.user = document.getElementById('user').value;
                 body.pass = document.getElementById('pass').value;
-                // AJOUT : On envoie les comptes enregistrés au serveur local
-                body.list = JSON.parse(localStorage.getItem('users') || '[]');
             } else {
                 body.name = document.getElementById('name').value;
                 body.mail = document.getElementById('mail').value;
@@ -92,7 +89,6 @@
             }
 
             try {
-                //
                 const res = await fetch('/api/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -107,16 +103,6 @@
                         localStorage.setItem('user', data.data.user);
                         window.location.href = 'dashboard.html';
                     } else {
-                        // AJOUT : On sauvegarde le compte dans la mémoire du navigateur
-                        const list = JSON.parse(localStorage.getItem('users') || '[]');
-                        list.push({
-                            name: body.name,
-                            mail: body.mail,
-                            phone: body.phone,
-                            pass: body.pass
-                        });
-                        localStorage.setItem('users', JSON.stringify(list));
-                        //
                         show('log');
                     }
                 } else {

@@ -26,114 +26,98 @@
 
 
     <script>
-     // Tableau global qui contiendra tous les Gigs cumulés
-    let database = [];
-
     window.onload = async function() {
-    const params = new URLSearchParams(window.location.search);
-    const searchWord = params.get('search');
+            const params = new URLSearchParams(window.location.search);
+            const searchWord = params.get('search');
 
-    if (searchWord) {
-        document.getElementById('seek').value = searchWord;
-        // Si un mot-clé est dans l'URL, on lance directement la recherche API
-        await findGigs();
-    } else {
-        // Sinon, on charge tous les services par défaut
-        await fetchFromApi('');
-    }
-};
+            if (searchWord) {
+                document.getElementById('seek').value = searchWord;
+                await findGigs();
+            } else {
+                await fetchFromApi('');
+            }
+        };
 
-// Cette fonction s'active à chaque fois qu'on tape dans la barre de recherche
-async function findGigs() {
-    const val = document.getElementById('seek').value;
-    await fetchFromApi(val);
-}
+        // Recherche en direct depuis la barre
+        async function findGigs() {
+            const val = document.getElementById('seek').value;
+            await fetchFromApi(val);
+        }
 
-       // Fonction centrale qui interroge ton API Backend filtrée
-async function fetchFromApi(searchQuery) {
-    try {
-        // On passe le mot-clé directement dans la requête GET au serveur Vercel
-        const res = await fetch(`/api/gigs?search=${encodeURIComponent(searchQuery)}`);
-        const result = await res.json();
-        
-        if (result.code === 'ok' && result.data) {
-            let database = result.data;
+        // Interroge /api/gigs connecté à Supabase
+        async function fetchFromApi(searchQuery) {
+            try {
+                const res = await fetch(`/api/gigs?search=${encodeURIComponent(searchQuery)}`);
+                const result = await res.json();
+                
+                if (result.code === 'ok' && result.data) {
+                    await displayGigs(result.data);
+                }
+            } catch (err) {
+                console.error("Erreur API", err);
+            }
+        }
 
-            // Ajout optionnel de tes Gigs locaux sauvegardés pour ton simulateur
-            const localGigs = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-            
-            // Simulation du filtrage local aussi sur tes Gigs de session pour que tes tests marchent à 100%
-            const query = searchQuery.toLowerCase().trim();
-            const filteredLocal = localGigs.filter(g => {
-                if (!query) return true;
-                return g.titl.toLowerCase().includes(query) || (g.tags && g.tags.includes(query));
-            });
+        async function displayGigs(data) {
+            const list = document.getElementById('list');
+            list.innerHTML = '';
+
+            if (data.length === 0) {
+                list.innerHTML = '<p class="empty">Aucun service ne correspond à cette recherche.</p>';
+                return;
+            }
+
+            // Récupère les photos de profil depuis Supabase (/api/prof) sans doublonner les appels
+            const pics = {};
+            const users = [...new Set(data.map(item => item.user).filter(Boolean))];
+            for (const u of users) {
+                try {
+                    const pRes = await fetch(`/api/prof?user=${encodeURIComponent(u)}`);
+                    const pData = await pRes.json();
+                    if (pRes.ok && pData.data && pData.data.pic) {
+                        pics[u] = pData.data.pic;
+                    }
+                } catch (e) {}
+            }
+
+            data.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                const face = pics[item.user] || '';
+                const letter = item.user ? item.user.charAt(0).toUpperCase() : 'P';
+                const avatar = face 
+                    ? `<img src="${face}" class="pic" alt="User">`
+                    : `<div class="fake">${letter}</div>`;
                     
-database = database.concat(filteredLocal);
-            displayGigs(database);
+                let cover = item.pic; 
+                if (!cover) {
+                    cover = "https://unsplash.com"; 
+                }
+
+                card.innerHTML = `
+                    <div class="user">
+                        ${avatar}
+                        <div>
+                            <h3 class="name">${item.user}</h3>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <p class="titl">${item.titl}</p>
+                        <p class="desc">${item.desc || ''}</p>
+                    </div>
+                    
+                    <img src="${cover}" class="img" alt="Gig Cover">
+                    
+                    <div class="foot">
+                        <span class="pric">${item.pric} HTG</span>
+                        <button class="btn" onclick="window.location.href='prof.html?user=${encodeURIComponent(item.user)}'">Voir le profil</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
         }
-    } catch (err) {
-        console.error("Erreur API", err);
-    }
-}
-
-    function displayGigs(data) {
-    const list = document.getElementById('list');
-    list.innerHTML = '';
-
-    if (data.length === 0) {
-        list.innerHTML = '<p class="empty">Aucun service ne correspond à cette recherche.</p>';
-        return;
-    }
-
-        data.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'card';
-        
-       // 1. Récupération de la photo de profil enregistrée
-        const prof = JSON.parse(localStorage.getItem('prof_' + item.user) || 'null');
-        const face = prof ? prof.pic : '';
-        
-        const letter = item.user ? item.user.charAt(0).toUpperCase() : 'P';
-        const avatar = face 
-            ? `<img src="${face}" class="pic" alt="User">`
-            : `<div class="fake">${letter}</div>`;
-            
-        // 2. Gestion de l'image de couverture du service (Produit au centre)
-        let cover = item.pic; 
-        if (!cover) {
-            cover = "https://unsplash.com"; 
-        }
-
-        // 3. Injection du HTML
-        card.innerHTML = `
-            <!-- En-tête : Profil du Freelancer -->
-            <div class="user">
-                ${avatar}
-                <div>
-                    <h3 class="name">${item.user}</h3>
-                </div>
-            </div>
-            
-            <div>
-                <p class="titl">${item.titl}</p>
-                <p class="desc">${item.desc || ''}</p>
-            </div>
-            
-            <!-- Visuel : Image du produit intégré -->
-            <img src="${cover}" class="img" alt="Gig Cover">
-            
-            <!-- Pied de page : Prix et action -->
-            <div class="foot">
-                <span class="pric">${item.pric} HTG</span>
-                <button class="btn" onclick="window.location.href='prof.html?user=${encodeURIComponent(item.user)}'">Voir le profil</button>
-            </div>
-        `;
-        list.appendChild(card);
-    });
-}
-
-
     </script>
     
 </body>

@@ -1,5 +1,4 @@
-// Journal temporaire des transactions côté serveur
-const logs = [];
+import { db } from './db.js';
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
@@ -27,11 +26,9 @@ export default async function handler(req, res) {
     let mcUrl = '';
 
     if (process.env.MC_ID && process.env.MC_SEC) {
-        // --- CODE RÉEL DIGICEL MONCASH (S'activera quand tu mettras tes clés sur Vercel) ---
         try {
             const auth = Buffer.from(`${process.env.MC_ID}:${process.env.MC_SEC}`).toString('base64');
             
-            // A. Demande du jeton d'accès (Token) à Digicel
             const tokRes = await fetch('https://digicelgroup.com', {
                 method: 'POST',
                 headers: {
@@ -42,7 +39,6 @@ export default async function handler(req, res) {
             });
             const tokData = await tokRes.json();
 
-            // B. Création du paiement chez Digicel avec le montant du Gig
             const payRes = await fetch('https://digicelgroup.com', {
                 method: 'POST',
                 headers: {
@@ -53,7 +49,6 @@ export default async function handler(req, res) {
             });
             const payData = await payRes.json();
 
-            // Lien officiel de redirection MonCash
             mcUrl = `https://digicelgroup.com{payData.payment_token.token}`;
         } catch (err) {
             return res.status(500).json({ code: 'err', msg: 'Erreur de communication avec Digicel MonCash' });
@@ -63,7 +58,7 @@ export default async function handler(req, res) {
         mcUrl = `mc.html?id=${encodeURIComponent(ordId)}&pric=${encodeURIComponent(amount)}&num=${encodeURIComponent(clean)}`;
     }
 
-     // 4. Enregistrement de la transaction et des identifiants client côté serveur
+    // 4. Enregistrement de la transaction dans Supabase
     const item = {
         id: ordId,
         user: user,
@@ -73,14 +68,24 @@ export default async function handler(req, res) {
         num: clean,
         titl: titl,
         pric: amount,
+        gain: amount,
         stat: 'En attente'
     };
-    logs.push(item);
+
+    const { data, error } = await db
+        .from('orders')
+        .insert([item])
+        .select()
+        .single();
+
+    if (error) {
+        return res.status(500).json({ code: 'err', msg: 'Erreur enregistrement commande : ' + error.message });
+    }
 
     return res.status(200).json({
         code: 'ok',
         msg: 'Redirection vers MonCash...',
         url: mcUrl,
-        data: item
+        data: data
     });
 }

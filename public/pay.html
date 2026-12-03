@@ -89,11 +89,7 @@
                 const result = await res.json();
 
                 if (res.ok && result.code === 'ok') {
-                    const ord = result.data;
-
-                    // Mise en attente de la transaction avant validation du PIN sur mc.html
-                    localStorage.setItem('pend_' + ord.id, JSON.stringify(ord));
-
+                   
                     // Redirection vers le portail MonCash (mc.html) avec le montant automatique
                     window.location.href = result.url;
                 } else {

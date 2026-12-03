@@ -74,6 +74,7 @@
 
 
     <script>
+    
         let ordData = null;
         let role = 'client';
 
@@ -87,16 +88,28 @@
                 return;
             }
 
-            const hist = JSON.parse(localStorage.getItem('hist') || '[]');
-            ordData = hist.find(h => h.id === id);
+            // Chargement direct de la commande depuis Supabase (/api/work)
+            try {
+                const res = await fetch(`/api/work?id=${encodeURIComponent(id)}`);
+                const result = await res.json();
+                if (res.ok && result.data) {
+                    ordData = result.data;
+                }
+            } catch (err) {}
 
-           // Si c'est le freelancer qui ouvre la page, on masque les boutons client
+            if (!ordData) {
+                alert('Commande introuvable.');
+                window.location.href = 'gigs.html';
+                return;
+            }
+
+            // Si c'est le freelancer qui ouvre la page, on adapte l'interface
             if (role === 'vend') {
                 const back = document.getElementById('back');
                 back.href = 'dashboard.html';
                 back.textContent = '← Retour au Dashboard';
 
-                document.getElementById('acts').style.display = 'none'; // Cache totalement les boutons vert/rouge
+                document.getElementById('acts').style.display = 'none';
                 document.getElementById('form').classList.add('hidden');
                 document.getElementById('send').classList.remove('hidden');
                 document.getElementById('text').placeholder = 'Écrivez une réponse au client...';
@@ -125,23 +138,23 @@
 
             // Si un fichier a déjà été livré, affiche le bouton de téléchargement
             if (ordData.work) {
-    const fName = ordData.fName || 'Livrable_ProAgency';
-    if (role === 'vend') {
-        document.getElementById('file').innerHTML = `
-            <div class="ready">
-                <p><strong>✅ Fichier livré au client : ${fName}</strong></p>
-            </div>
-        `;
-    } else {
-        document.getElementById('file').innerHTML = `
-            <div class="ready">
-                <p><strong>Fichier livré : ${fName}</strong></p>
-                <p class="wait">⚠️ Télécharger ce fichier validera automatiquement la livraison et libérera le paiement au freelancer.</p>
-                <button type="button" class="btn ok-btn" onclick="dlWork()">Télécharger et valider le service</button>
-            </div>
-        `;
-    }
-}
+                const fName = ordData.fname || ordData.fName || 'Livrable_ProAgency';
+                if (role === 'vend') {
+                    document.getElementById('file').innerHTML = `
+                        <div class="ready">
+                            <p><strong>✅ Fichier livré au client : ${fName}</strong></p>
+                        </div>
+                    `;
+                } else {
+                    document.getElementById('file').innerHTML = `
+                        <div class="ready">
+                            <p><strong>Fichier livré : ${fName}</strong></p>
+                            <p class="wait">⚠️ Télécharger ce fichier validera automatiquement la livraison et libérera le paiement au freelancer.</p>
+                            <button type="button" class="btn ok-btn" onclick="dlWork()">Télécharger et valider le service</button>
+                        </div>
+                    `;
+                }
+            }
 
             await loadChat();
         };
@@ -161,7 +174,7 @@
             }
         }
 
-        // 1. Appel à /api/work pour valider ou rejeter le séquestre
+        // 1. Appel à /api/work pour valider ou rejeter le séquestre dans Supabase
         async function endOrd(newStat) {
             const confirmMsg = newStat === 'Service terminé'
                 ? 'Confirmez-vous avoir bien reçu le service ? L\'argent sera versé au freelancer.'
@@ -178,12 +191,7 @@
                 const result = await res.json();
 
                 if (res.ok && result.code === 'ok') {
-                    const hist = JSON.parse(localStorage.getItem('hist') || '[]');
-                    const idx = hist.findIndex(h => h.id === ordData.id);
-                    if (idx !== -1) {
-                        hist[idx].stat = result.data.stat;
-                        localStorage.setItem('hist', JSON.stringify(hist));
-                    }
+                    ordData.stat = result.data.stat;
                     updateStatUI(result.data.stat);
                     alert('Statut mis à jour : ' + result.data.stat);
                 }
@@ -192,50 +200,45 @@
             }
         }
 
+        // Télécharge le fichier ET valide automatiquement la commande dans Supabase
         async function dlWork() {
-    if (!ordData || !ordData.work) return;
-    const fName = ordData.fName || 'Livrable_ProAgency';
+            if (!ordData || !ordData.work) return;
+            const fName = ordData.fname || ordData.fName || 'Livrable_ProAgency';
 
-    if (ordData.stat !== 'Service terminé') {
-        const ok = confirm('Télécharger ce fichier validera la réception du service et libérera le paiement au freelancer. Continuer ?');
-        if (!ok) return;
+            if (ordData.stat !== 'Service terminé') {
+                const ok = confirm('Télécharger ce fichier validera la réception du service et libérera le paiement au freelancer. Continuer ?');
+                if (!ok) return;
 
-        try {
-            const res = await fetch('/api/work', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ type: 'stat', id: ordData.id, stat: 'Service terminé' })
-            });
-            const result = await res.json();
+                try {
+                    const res = await fetch('/api/work', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ type: 'stat', id: ordData.id, stat: 'Service terminé' })
+                    });
+                    const result = await res.json();
 
-            if (res.ok && result.code === 'ok') {
-                ordData.stat = 'Service terminé';
-                const hist = JSON.parse(localStorage.getItem('hist') || '[]');
-                const idx = hist.findIndex(h => h.id === ordData.id);
-                if (idx !== -1) {
-                    hist[idx].stat = 'Service terminé';
-                    localStorage.setItem('hist', JSON.stringify(hist));
+                    if (res.ok && result.code === 'ok') {
+                        ordData.stat = 'Service terminé';
+                        updateStatUI('Service terminé');
+                    } else {
+                        alert('Erreur lors de la validation du paiement.');
+                        return;
+                    }
+                } catch (err) {
+                    alert('Erreur de communication avec le serveur');
+                    return;
                 }
-                updateStatUI('Service terminé');
-            } else {
-                alert('Erreur lors de la validation du paiement.');
-                return;
             }
-        } catch (err) {
-            alert('Erreur de communication avec le serveur');
-            return;
+
+            const link = document.createElement('a');
+            link.href = ordData.work;
+            link.download = fName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
-    }
 
-    const link = document.createElement('a');
-    link.href = ordData.work;
-    link.download = fName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-}
-
-        // 2. Appel à /api/work pour enregistrer les consignes
+       // 2. Appel à /api/work pour enregistrer les consignes dans Supabase
         async function saveNeed(e) {
             e.preventDefault();
             const need = document.getElementById('need').value.trim();
@@ -250,12 +253,7 @@
                 const result = await res.json();
 
                 if (res.ok && result.code === 'ok') {
-                    const hist = JSON.parse(localStorage.getItem('hist') || '[]');
-                    const idx = hist.findIndex(h => h.id === ordData.id);
-                    if (idx !== -1) {
-                        hist[idx].need = result.data.need;
-                        localStorage.setItem('hist', JSON.stringify(hist));
-                    }
+                    ordData.need = result.data.need;
                     showSavedNeed(result.data.need);
                     await postChat(ordData.name + ' (Consignes)', result.data.need);
                 }
@@ -271,19 +269,15 @@
             box.innerHTML = `<strong>Consignes envoyées :</strong><p>${text}</p>`;
         }
 
-        // 3. Appel à /api/chat pour charger et envoyer les messages
+        // 3. Appel à /api/chat pour charger les messages depuis Supabase
         async function loadChat() {
-            let list = JSON.parse(localStorage.getItem('chat_' + ordData.id) || '[]');
-
             try {
                 const res = await fetch(`/api/chat?id=${encodeURIComponent(ordData.id)}`);
                 const result = await res.json();
-                if (res.ok && result.msgs && result.msgs.length > 0) {
-                    list = result.msgs;
+                if (res.ok && result.msgs) {
+                    result.msgs.forEach(c => renderMsg(c));
                 }
             } catch (err) {}
-
-            list.forEach(c => renderMsg(c));
         }
 
         async function sendMsg(e) {
@@ -293,7 +287,6 @@
             if (!txt) return;
 
             input.value = '';
-            // Utilise le nom du freelancer si role === 'vend', sinon le nom du client
             const sender = role === 'vend' ? (ordData.vend || ordData.user) : ordData.name;
             await postChat(sender, txt);
         }
@@ -307,15 +300,12 @@
                         id: ordData.id,
                         sender: sender,
                         text: text,
-                        role: role // Envoie 'vend' ou 'client'
+                        role: role
                     })
                 });
                 const result = await res.json();
 
                 if (res.ok && result.code === 'ok') {
-                    const chats = JSON.parse(localStorage.getItem('chat_' + ordData.id) || '[]');
-                    chats.push(result.msg);
-                    localStorage.setItem('chat_' + ordData.id, JSON.stringify(chats));
                     renderMsg(result.msg);
                 }
             } catch (err) {
@@ -326,22 +316,21 @@
         function renderMsg(c) {
             const box = document.getElementById('msgs');
             const div = document.createElement('div');
-            // Mes messages à droite ('me'), ceux de l'autre à gauche ('them')
             div.className = 'msg ' + (c.role === role ? 'me' : 'them');
             div.innerHTML = `<strong>${c.sender} :</strong> ${c.text} <span class="time">${c.time}</span>`;
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
 
-        // 4. Upload et livraison du fichier final par le Freelancer
+        // 4. Upload et livraison du fichier final par le Freelancer dans Supabase
         function sendWork(e) {
             e.preventDefault();
             const files = document.getElementById('work').files;
             if (!files || files.length === 0) return;
 
-            const file = files[0]; // ◄ CORRECTION : [0] pour prendre le premier fichier sélectionné
+            const file = files[0];
             if (file.size > 2 * 1024 * 1024) {
-                alert('Fichier trop lourd (Maximum 2 Mo en mode local).');
+                alert('Fichier trop lourd (Maximum 2 Mo).');
                 return;
             }
 
@@ -359,20 +348,14 @@
                     const result = await res.json();
 
                     if (res.ok && result.code === 'ok') {
-                        // Sauvegarde pour que le client le voie immédiatement
-                        const hist = JSON.parse(localStorage.getItem('hist') || '[]');
-                        const idx = hist.findIndex(h => h.id === ordData.id);
-                        if (idx !== -1) {
-                            hist[idx].work = data;
-                            hist[idx].fName = fName;
-                            localStorage.setItem('hist', JSON.stringify(hist));
-                        }
+                        ordData.work = data;
+                        ordData.fname = fName;
 
-                    document.getElementById('file').innerHTML = `
-                        <div class="ready">
-                            <p><strong>✅ Fichier livré au client : ${fName}</strong></p>
-                        </div>
-                    `;
+                        document.getElementById('file').innerHTML = `
+                            <div class="ready">
+                                <p><strong>✅ Fichier livré au client : ${fName}</strong></p>
+                            </div>
+                        `;
                         await postChat(ordData.vend || ordData.user, 'Fichier livré : ' + fName);
                         alert('Fichier envoyé avec succès au client !');
                     } else {
@@ -384,8 +367,6 @@
             };
             read.readAsDataURL(file);
         }
-
-
     </script>
 
 </body>

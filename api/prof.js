@@ -1,8 +1,7 @@
-// Stockage temporaire en mémoire RAM pour les profils
-const list = {};
+import { db } from './db.js';
 
 export default async function handler(req, res) {
-    // On accepte le POST pour sauvegarder et le GET pour charger
+    // POST : Créer ou modifier le profil du freelance
     if (req.method === 'POST') {
         const { user, job, bio, info, pic } = req.body;
 
@@ -10,20 +9,33 @@ export default async function handler(req, res) {
             return res.status(400).json({ code: 'err', msg: 'Utilisateur manquant' });
         }
 
-        // Sauvegarde ou mise à jour du profil du freelance en mémoire
-        list[user] = { job, bio, info, pic };
+        const { error } = await db
+            .from('profiles')
+            .upsert({ user: user.trim(), job, bio, info, pic }, { onConflict: 'user' });
+
+        if (error) {
+            return res.status(500).json({ code: 'err', msg: 'Erreur Supabase : ' + error.message });
+        }
 
         return res.status(200).json({ 
             code: 'ok', 
-            msg: 'Profil enregistré avec succès dans l\'API !' 
+            msg: 'Profil enregistré avec succès dans Supabase !' 
         });
     }
 
+    // GET : Charger le profil d'un freelance
     if (req.method === 'GET') {
         const { user } = req.query;
-        const data = list[user] || { job: '', bio: '', info: '', pic: '' };
-        
-        return res.status(200).json({ code: 'ok', data: data });
+        const { data } = await db
+            .from('profiles')
+            .select('*')
+            .eq('user', user)
+            .maybeSingle();
+
+        return res.status(200).json({ 
+            code: 'ok', 
+            data: data || { job: '', bio: '', info: '', pic: '' } 
+        });
     }
 
     return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });

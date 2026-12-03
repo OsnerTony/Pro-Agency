@@ -1,8 +1,4 @@
-// Stockage temporaire en mémoire RAM pour tous les Gigs du site
-const list = [
-    { id: "g1", user: "Alice", titl: "Création de logo moderne", desc: "Identité visuelle complète avec fichiers sources.", pric: 4500, job: "Graphiste" },
-    { id: "g2", user: "Bob", titl: "Développement de site web vitrine", desc: "Site web responsive et optimisé pour les moteurs de recherche.", pric: 15000, job: "Développeur" }
-];
+import { db } from './db.js';
 
 export default async function handler(req, res) {
     // POST : Un freelance ajoute un service depuis son dashboard
@@ -14,38 +10,51 @@ export default async function handler(req, res) {
         }
 
         const item = {
-            id: "g" + Math.floor(Math.random() * 1000),
             user,
             titl,
-            desc,
+            desc: desc || "",
             pric: parseInt(pric),
             job: job || "Freelancer",
             tags: tags || "",
             pic: pic || ""
         };
 
-      list.push(item);
-        return res.status(201).json({ code: 'ok', msg: 'Service ajouté au catalogue backend !', data: item });
-    }
+        const { data, error } = await db
+            .from('gigs')
+            .insert([item])
+            .select()
+            .single();
 
-     // --- METHOD GET : MOTEUR DE RECHERCHE BACKEND ---
-    if (req.method === 'GET') {
-        // On récupère le mot tapé par le client depuis l'URL (ex: /api/gigs?search=logo)
-        const val = req.query.search ? req.query.search.toLowerCase().trim() : '';
-
-        // Si la barre de recherche est vide, le backend renvoie tout
-        if (!val) {
-            return res.status(200).json({ code: 'ok', data: list });
+        if (error) {
+            return res.status(500).json({ code: 'err', msg: 'Erreur Supabase : ' + error.message });
         }
 
-        // L'ALGORITHME DE FILTRAGE EST MAINTENANT ICI SUR LE SERVEUR :
-        const filt = list.filter(item => {
-            const titlMatch = item.titl.toLowerCase().includes(val);
-            const userMatch = item.user.toLowerCase().includes(val);
+        return res.status(201).json({ code: 'ok', msg: 'Service ajouté dans Supabase !', data });
+    }
+
+    // GET : Moteur de recherche et affichage des services
+    if (req.method === 'GET') {
+        const val = req.query.search ? req.query.search.toLowerCase().trim() : '';
+
+        const { data: list, error } = await db
+            .from('gigs')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            return res.status(500).json({ code: 'err', msg: 'Erreur lecture services' });
+        }
+
+        if (!val) {
+            return res.status(200).json({ code: 'ok', data: list || [] });
+        }
+
+        const filt = (list || []).filter(item => {
+            const titlMatch = item.titl && item.titl.toLowerCase().includes(val);
+            const userMatch = item.user && item.user.toLowerCase().includes(val);
             const jobMatch = item.job && item.job.toLowerCase().includes(val);
             const tagsMatch = item.tags && item.tags.toLowerCase().includes(val);
 
-            // Gestion automatique des synonymes/catégories
             let catMatch = false;
             if ((val === 'logo' || val === 'flyers' || val === 'design') && item.tags && item.tags.includes('graphique')) {
                 catMatch = true;
@@ -60,18 +69,28 @@ export default async function handler(req, res) {
         return res.status(200).json({ code: 'ok', data: filt });
     }
 
-    return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });
-
     // PUT : Modifier un service existant
     if (req.method === 'PUT') {
         const { id, titl, desc, pric, tags, pic } = req.body;
         if (!id || !titl || !pric) {
             return res.status(400).json({ code: 'err', msg: 'Données manquantes' });
         }
+
+        const { data, error } = await db
+            .from('gigs')
+            .update({ titl, desc, pric: parseInt(pric), tags, pic })
+            .eq('id', id)
+            .select()
+            .single();
+
+        if (error) {
+            return res.status(500).json({ code: 'err', msg: 'Erreur modification service' });
+        }
+
         return res.status(200).json({
             code: 'ok',
             msg: 'Service mis à jour avec succès !',
-            data: { id, titl, desc, pric: parseInt(pric), tags, pic }
+            data
         });
     }
 
@@ -81,14 +100,21 @@ export default async function handler(req, res) {
         if (!id) {
             return res.status(400).json({ code: 'err', msg: 'ID du service manquant' });
         }
+
+        const { error } = await db
+            .from('gigs')
+            .delete()
+            .eq('id', id);
+
+        if (error) {
+            return res.status(500).json({ code: 'err', msg: 'Erreur suppression service' });
+        }
+
         return res.status(200).json({
             code: 'ok',
             msg: 'Service supprimé avec succès !'
         });
     }
 
+    return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });
 }
-
-
-
-    

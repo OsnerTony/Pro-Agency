@@ -1,9 +1,11 @@
+import { db } from './db.js';
+
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
         return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });
     }
 
-    const { type, user, pass, name, mail, phone, list } = req.body;
+    const { type, user, pass, name, mail, phone } = req.body;
 
     // --- PARTIE 1 : CONNEXION ---
     if (type === 'log') {
@@ -11,11 +13,15 @@ export default async function handler(req, res) {
             return res.status(400).json({ code: 'err', msg: 'Champs vides' });
         }
 
-        const data = list || [];
-        // Recherche du compte par nom, email ou téléphone
-        const item = data.find(f => f.name === user || f.mail === user || f.phone === user);
+        const clean = user.trim();
+        // Recherche du compte par nom, email ou téléphone dans Supabase
+        const { data: item, error } = await db
+            .from('users')
+            .select('*')
+            .or(`name.eq.${clean},mail.eq.${clean},phone.eq.${clean}`)
+            .maybeSingle();
 
-        if (!item) {
+        if (error || !item) {
             return res.status(400).json({ code: 'err', msg: 'Compte introuvable (inscrivez-vous d\'abord)' });
         }
 
@@ -23,7 +29,6 @@ export default async function handler(req, res) {
             return res.status(400).json({ code: 'err', msg: 'Mot de passe incorrect' });
         }
 
-        // Renvoie le vrai nom (item.name) même si la connexion s'est faite par email
         return res.status(200).json({ 
             code: 'ok', 
             msg: 'Connexion réussie', 
@@ -37,10 +42,20 @@ export default async function handler(req, res) {
             return res.status(400).json({ code: 'err', msg: 'Champs manquants' });
         }
 
+        const { data, error } = await db
+            .from('users')
+            .insert([{ name: name.trim(), mail: mail.trim(), phone: phone.trim(), pass }])
+            .select()
+            .single();
+
+        if (error) {
+            return res.status(400).json({ code: 'err', msg: 'Cet e-mail ou numéro est déjà utilisé' });
+        }
+
         return res.status(201).json({ 
             code: 'ok', 
             msg: 'Freelancer enregistré avec succès', 
-            data: { name: name, mail: mail } 
+            data: { name: data.name, mail: data.mail } 
         });
     }
 

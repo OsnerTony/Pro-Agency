@@ -61,32 +61,8 @@
                 return;
             }
 
-            const ord = JSON.parse(localStorage.getItem('pend_' + ordId) || 'null');
-            if (!ord) {
-                alert('Transaction expirée.');
-                window.location.href = 'gigs.html';
-                return;
-            }
-
-            // Enregistrement de la commande validée dans l'historique du freelancer
-            const hist = JSON.parse(localStorage.getItem('hist') || '[]');
-            hist.push({
-                id: ord.id,
-                vend: ord.vend || ord.user,
-                name: ord.name,
-                mail: ord.mail,
-                phone: document.getElementById('num').value.trim(),
-                titl: ord.titl,
-                gain: ord.pric,
-                stat: ord.stat || 'En attente',
-                need: '',
-                work: ''
-            });
-            localStorage.setItem('hist', JSON.stringify(hist));
-            localStorage.removeItem('pend_' + ordId);
-
             alert('API MonCash : Paiement validé !');
-            window.location.href = `work.html?id=${encodeURIComponent(ord.id)}`;
+            window.location.href = `work.html?id=${encodeURIComponent(ordId)}`;
         }
     </script>
 

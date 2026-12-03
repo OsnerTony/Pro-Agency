@@ -51,7 +51,7 @@
 
             document.getElementById('name').textContent = user;
 
-            // 1. Récupération des données du profil depuis l'API
+            // 1. Récupération des données du profil depuis Supabase (/api/prof)
             let prof = { job: '', bio: '', info: '', pic: '' };
             try {
                 const res = await fetch(`/api/prof?user=${encodeURIComponent(user)}`);
@@ -62,12 +62,6 @@
             } catch (err) {
                 console.error("Erreur API profil", err);
             }
-
-             // Secours local si le serveur Vercel a réinitialisé la mémoire RAM
-            const saved = JSON.parse(localStorage.getItem('prof_' + user) || 'null');
-            if (!prof.job && saved) {
-                prof = saved;
-            } 
 
             // 2. Injection des informations du profil
             document.getElementById('job').textContent = prof.job || 'Freelancer Pro-Agency';
@@ -80,8 +74,8 @@
                 ? `<img src="${prof.pic}" class="pic" alt="Logo">`
                 : `<div class="fake">${letter}</div>`;
 
-                // 3. Chargement des Gigs de ce freelancer
-            loadUserGigs(user);
+            // 3. Chargement des Gigs de ce freelancer depuis Supabase
+            await loadUserGigs(user);
         };
 
         async function loadUserGigs(user) {
@@ -92,27 +86,18 @@
                 if (res.ok && result.data) all = result.data;
             } catch (err) {}
 
-            // Fusion avec les Gigs locaux
-            const local = JSON.parse(localStorage.getItem('my_gigs') || '[]');
-            all = all.concat(local);
-
-            // Filtre uniquement les services de ce freelancer (sans doublons d'ID)
-            const unique = [];
-            const seen = new Set();
-            all.forEach(g => {
-                if (g.user === user && !seen.has(g.id)) {
-                    seen.add(g.id);
-                    unique.push(g);
-                }
-            });
+            // Filtre uniquement les services de ce freelancer
+            const unique = all.filter(g => g.user === user);
 
             const list = document.getElementById('list');
+            list.innerHTML = '';
+
             if (unique.length === 0) {
                 list.innerHTML = '<p class="empty">Aucun service actif pour le moment.</p>';
                 return;
             }
 
-             unique.forEach(item => {
+            unique.forEach(item => {
                 const div = document.createElement('div');
                 div.className = 'item';
                 div.innerHTML = `
@@ -121,13 +106,14 @@
                         <p>${item.desc || ''}</p>
                     </div>
                     <div class="act">
-    <span class="pric">${item.pric} HTG</span>
-    <button class="btn" onclick="window.location.href='pay.html?user=${encodeURIComponent(user)}&titl=${encodeURIComponent(item.titl)}&pric=${item.pric}'">Commander</button>
-</div>
+                        <span class="pric">${item.pric} HTG</span>
+                        <button class="btn" onclick="window.location.href='pay.html?user=${encodeURIComponent(user)}&titl=${encodeURIComponent(item.titl)}&pric=${item.pric}'">Commander</button>
+                    </div>
                 `;
                 list.appendChild(div);
             });
         }
+
     </script>
 
     
