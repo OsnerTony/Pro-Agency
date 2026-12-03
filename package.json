@@ -19,5 +19,8 @@
   "bugs": {
     "url": "https://github.com/OsnerTony/Pro-Agency/issues"
   },
-  "homepage": "https://github.com/OsnerTony/Pro-Agency#readme"
+  "homepage": "https://github.com/OsnerTony/Pro-Agency#readme",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  }
 }
