@@ -16,6 +16,7 @@
             <button id="tab4" onclick="view('prof')">Mon Profil</button>
             <button id="tab2" onclick="view('gigs')">Mes Gigs</button>
             <button id="tab3" onclick="view('hist')">Historique</button>
+            <button type="button" id="tab5" class="tab" onclick="view('cash')">Retrait</button>
             <button class="out" onclick="exit()">Quitter</button>
         </div>
     </div>
@@ -111,6 +112,33 @@
             </form>
         </div>
 
+        <!-- Section 5 : Retrait des gains via MonCash -->
+<div id="cash" class="page hidden">
+    <div class="bar">
+        <h2>Retrait de mes gains (MonCash)</h2>
+    </div>
+
+    <div class="card">
+        <p class="info">Solde disponible pour retrait : <strong id="solde">0 HTG</strong></p>
+        <p class="info">Règles : Montant minimum de <strong>3 000 HTG</strong> • Frais de plateforme : <strong>1.5 %</strong>.</p>
+    </div>
+
+    <form id="out-form" class="box add" onsubmit="sendOut(event)">
+        <div class="item">
+            <label>Numéro MonCash (8 chiffres)</label>
+            <input type="tel" id="out-num" required maxlength="8" placeholder="Ex: 37123456">
+        </div>
+        <div class="item">
+            <label>Montant à retirer (Minimum 3 000 HTG)</label>
+            <input type="number" id="out-pric" required min="3000" placeholder="Ex: 3000" oninput="calcFee()">
+        </div>
+        <div class="item">
+            <p id="fee-info" class="info">Frais (1.5 %) : 0 HTG • Vous recevrez : <strong>0 HTG</strong></p>
+        </div>
+        <button type="submit" class="btn">Demander le retrait MonCash</button>
+    </form>
+</div>
+
         <!-- Section 2 : Mes Gigs (Services & Prix) -->
         <div id="gigs" class="page hidden">
             <div class="bar">
@@ -194,7 +222,7 @@
             const targetPage = document.getElementById(id);
             if (targetPage) targetPage.classList.remove('hidden');
             
-            ['tab1', 'tab2', 'tab3', 'tab4'].forEach(t => {
+            ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'].forEach(t => {
                 const btn = document.getElementById(t);
                 if (btn) btn.classList.remove('act');
             });
@@ -216,6 +244,12 @@
 
             if (id === 'prof' && document.getElementById('tab4')) {
                 document.getElementById('tab4').classList.add('act');
+            }
+
+            if (id === 'cash' && document.getElementById('tab5')) {
+                document.getElementById('tab5').classList.add('act');
+                const revTxt = document.getElementById('rev').textContent;
+                document.getElementById('solde').textContent = revTxt;
             }
         }
 
@@ -635,6 +669,49 @@ async function loadHist() {
         });
     } catch (err) {
         console.error("Erreur de chargement du dashboard", err);
+    }
+}
+
+// Calcule en direct les 1.5 % de frais et le montant net reçu
+function calcFee() {
+    const val = parseInt(document.getElementById('out-pric').value || 0);
+    const fee = Math.round(val * 0.015);
+    const net = Math.max(0, val - fee);
+    document.getElementById('fee-info').innerHTML = 
+        `Frais (1.5 %) : ${fee} HTG • Vous recevrez : <strong>${net} HTG</strong>`;
+}
+
+// Envoie la demande de retrait vers /api/pay (type: 'out')
+async function sendOut(e) {
+    e.preventDefault();
+    const user = getU();
+    const num = document.getElementById('out-num').value.trim();
+    const pric = parseInt(document.getElementById('out-pric').value);
+
+    if (pric < 3000) {
+        alert('Le montant minimum pour un retrait est de 3 000 HTG.');
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/pay', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'out', user, num, pric })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.code === 'ok') {
+            alert(data.msg);
+            document.getElementById('out-form').reset();
+            calcFee();
+            await loadHist(); // Met à jour le compteur de gains
+            document.getElementById('solde').textContent = document.getElementById('rev').textContent;
+        } else {
+            alert('Erreur : ' + data.msg);
+        }
+    } catch (err) {
+        alert('Erreur de communication avec le serveur');
     }
 }
 

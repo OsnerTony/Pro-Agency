@@ -53,7 +53,21 @@ export default async function handler(req, res) {
             let gain = 0;
             done.forEach(o => {
                 gain += parseInt(o.gain || o.pric || 0);
+
             });
+
+            // Dans api/work.js, juste après avoir calculé `gain` :
+            const { data: outs } = await db
+                .from('payouts')
+                .select('pric')
+                .ilike('user', vend.trim());
+
+            let outSum = 0;
+            (outs || []).forEach(p => {
+                outSum += parseInt(p.pric || 0);
+            });
+
+            gain = Math.max(0, gain - outSum);
 
             return res.status(200).json({
                 code: 'ok',

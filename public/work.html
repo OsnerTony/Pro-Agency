@@ -269,16 +269,55 @@
             box.innerHTML = `<strong>Consignes envoyées :</strong><p>${text}</p>`;
         }
 
-        // 3. Appel à /api/chat pour charger les messages depuis Supabase
+        let lastCount = 0;
+
+        // 3. Charger les messages depuis Supabase sans doublons
         async function loadChat() {
             try {
                 const res = await fetch(`/api/chat?id=${encodeURIComponent(ordData.id)}`);
                 const result = await res.json();
                 if (res.ok && result.msgs) {
-                    result.msgs.forEach(c => renderMsg(c));
+                    // Si de nouveaux messages sont arrivés, on met à jour l'affichage
+                    if (result.msgs.length !== lastCount) {
+                        const box = document.getElementById('msgs');
+                        box.innerHTML = '';
+                        result.msgs.forEach(c => renderMsg(c));
+                        lastCount = result.msgs.length;
+                    }
                 }
             } catch (err) {}
         }
+
+        // Vérifie toutes les 3 secondes les nouveaux messages et le statut de la commande
+        setInterval(async () => {
+            if (!ordData || !ordData.id) return;
+            await loadChat();
+
+            try {
+                const res = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}`);
+                const result = await res.json();
+                if (res.ok && result.data) {
+                    // Met à jour le statut en direct (ex: passe à "Service terminé" chez le freelancer)
+                    if (result.data.stat !== ordData.stat) {
+                        ordData.stat = result.data.stat;
+                        updateStatUI(ordData.stat);
+                    }
+                    // Si le client n'a pas encore vu le fichier livré, l'affiche dès que le freelancer l'envoie
+                    if (role !== 'vend' && result.data.work && !ordData.work) {
+                        ordData.work = result.data.work;
+                        ordData.fname = result.data.fname;
+                        const fName = ordData.fname || 'Livrable_ProAgency';
+                        document.getElementById('file').innerHTML = `
+                            <div class="ready">
+                                <p><strong>Fichier livré : ${fName}</strong></p>
+                                <p class="wait">⚠️ Télécharger ce fichier validera automatiquement la livraison et libérera le paiement au freelancer.</p>
+                                <button type="button" class="btn ok-btn" onclick="dlWork()">Télécharger et valider le service</button>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (err) {}
+        }, 1500);
 
         async function sendMsg(e) {
             e.preventDefault();
