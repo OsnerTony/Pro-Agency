@@ -139,57 +139,72 @@
     </form>
 </div>
 
-        <!-- Section 2 : Mes Gigs (Services & Prix) -->
+        <!-- Section 2 : Mes Gigs (Services & Produits) -->
         <div id="gigs" class="page hidden">
             <div class="bar">
-                <h2>Gérer mes services (Fiverr Gigs)</h2>
-                <button type="button" id="plus" class="btn plus" onclick="togForm()">+ Créer un service</button>
+                <h2>Gérer mes services et produits</h2>
+                <div class="bar-acts">
+                    <button type="button" id="btn-srv" class="btn plus" onclick="openKind('service')">+ Créer un service</button>
+                    <button type="button" id="btn-prd" class="btn plus alt" onclick="openKind('produit')">+ Publier un produit</button>
+                </div>
             </div>
 
             <form id="form" class="box add hidden" onsubmit="add(event)">
                 <input type="hidden" id="edit" value="">
+                <input type="hidden" id="kind" value="service">
+
                 <div class="item">
-                    <label>Nom du service</label>
+                    <label id="lbl-titl">Nom du service</label>
                     <input type="text" id="titl" required placeholder="Ex: Création de logo moderne">
                 </div>
-                <!-- AJOUT DU NOUVEAU CHAMP DESCRIPTION -->
-    <div class="item">
-        <label>Description du service</label>
-        <input type="text" id="desc" required placeholder="Ex: Conception d'un logo unique en haute qualité sous 48h...">
-    </div>
+
+                <div class="item">
+                    <label id="lbl-desc">Description du service</label>
+                    <input type="text" id="desc" required placeholder="Ex: Conception d'un logo unique en haute qualité sous 48h...">
+                </div>
+
                 <div class="item">
                     <label>Prix (HTG)</label>
                     <input type="number" id="pric" required placeholder="Ex: 5000">
                 </div>
-                <!-- AJOUT DU CHAMP IMAGE COVER ICI -->
-    <div class="item">
-        <label>Image de couverture du service (Cover)</label>
-        <input type="file" id="img" accept="image/*">
-    </div>
 
-            <div class="item">
-                <label>Hashtags Catégorie</label>
-                <input type="text" id="tags" required placeholder="Cliquez sur les suggestions ou écrivez...">
-    
-                <!-- Liste de suggestions de hashtags prédéfinis -->
-            <div class="tags-hint" style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
-        <span class="hint-btn" onclick="pickTag('graphique')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ graphique</span>
-        <span class="hint-btn" onclick="pickTag('design')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ design</span>
-        <span class="hint-btn" onclick="pickTag('web')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ web</span>
-        <span class="hint-btn" onclick="pickTag('code')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ code</span>
-        <span class="hint-btn" onclick="pickTag('audio')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ audio</span>
-        <span class="hint-btn" onclick="pickTag('texte')" style="background: #f0f7ff; color: #0070f3; padding: 4px 10px; border-radius: 15px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1px solid #cbd5e1;">+ texte</span>
-             </div>
-            </div>
-                <button type="submit" class="btn">Ajouter</button>
+                <div id="prod-box" class="hidden">
+                    <div class="item">
+                        <label>Modèle / Marque / État</label>
+                        <input type="text" id="modl" placeholder="Ex: iPhone 13 Pro • Neuf en boîte">
+                    </div>
+                    <div class="item">
+                        <label>Localisation (Ville / Quartier)</label>
+                        <input type="text" id="loc" placeholder="Ex: Port-au-Prince, Pétion-Ville">
+                    </div>
+                </div>
+
+                <div class="item">
+                    <label id="lbl-img">Image de couverture du service (Cover)</label>
+                    <input type="file" id="img" accept="image/*">
+                </div>
+
+                <div class="item">
+                    <label>Hashtags Catégorie</label>
+                    <input type="text" id="tags" required placeholder="Cliquez sur les suggestions ou écrivez...">
+                    <div class="tags-hint">
+                        <span class="hint-btn" onclick="pickTag('graphique')">+ graphique</span>
+                        <span class="hint-btn" onclick="pickTag('design')">+ design</span>
+                        <span class="hint-btn" onclick="pickTag('web')">+ web</span>
+                        <span class="hint-btn" onclick="pickTag('code')">+ code</span>
+                        <span class="hint-btn" onclick="pickTag('audio')">+ audio</span>
+                        <span class="hint-btn" onclick="pickTag('texte')">+ texte</span>
+                        <span class="hint-btn" onclick="pickTag('produit')">+ produit</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Publier</button>
             </form>
 
-            <!-- AJOUT DU TITRE ET DE LA GRILLE D'AFFICHAGE EN DESSOUS DU FORMULAIRE -->
-            <h3 style="margin-top: 35px; color: #1e293b;">Mes services publiés</h3>
-            <div id="list" class="grid">
-    <!-- Les Gigs créés s'afficheront dynamiquement ici -->
-            </div>
-</div>
+            <h3 class="sub-list">Mes services et produits publiés</h3>
+            <div id="list" class="grid"></div>
+        </div>
+
         <!-- Section 3 : Historique des demandes clients (Traçabilité) -->
         <div id="hist" class="page hidden">
             <h2>Historique des activités clients</h2>
@@ -207,7 +222,7 @@
 
         // 1. Récupération du nom du freelancer connecté au chargement
         window.onload = function() {
-            const user = localStorage.getItem('user') || 'Freelancer';
+            const user = getU();
             document.getElementById('name').textContent = user;
 
             if (typeof loadGigs === 'function') loadGigs();
@@ -259,40 +274,71 @@
             window.location.href = 'login.html';
         }        
 
-        // Affiche ou masque le formulaire
-        function togForm(keep) {
+        // Ouvre ou ferme le formulaire selon le bouton cliqué ('service' ou 'produit')
+        function openKind(type, keep) {
             const form = document.getElementById('form');
-            const btn = document.getElementById('plus');
-            if (!form || !btn) return;
+            const bSrv = document.getElementById('btn-srv');
+            const bPrd = document.getElementById('btn-prd');
+            const cur = document.getElementById('kind').value;
 
-            if (!keep) {
-                form.classList.toggle('hidden');
-            } else {
-                form.classList.remove('hidden');
-            }
-
-            if (form.classList.contains('hidden')) {
-                btn.textContent = '+ Créer un service';
+            // Si le formulaire est déjà ouvert sur le même type et qu'on ne modifie pas, on le ferme
+            if (!keep && !form.classList.contains('hidden') && cur === type) {
+                form.classList.add('hidden');
                 document.getElementById('edit').value = '';
                 form.reset();
-                form.querySelector('button[type="submit"]').textContent = 'Ajouter';
+                bSrv.textContent = '+ Créer un service';
+                bPrd.textContent = '+ Publier un produit';
+                return;
+            }
+
+            document.getElementById('kind').value = type;
+            form.classList.remove('hidden');
+
+            const box = document.getElementById('prod-box');
+            const lTitl = document.getElementById('lbl-titl');
+            const lDesc = document.getElementById('lbl-desc');
+            const lImg = document.getElementById('lbl-img');
+
+            if (type === 'produit') {
+                box.classList.remove('hidden');
+                lTitl.textContent = 'Nom du produit';
+                lDesc.textContent = 'Description du produit';
+                lImg.textContent = 'Photo du produit';
+                document.getElementById('titl').placeholder = 'Ex: iPhone 13 Pro 128 Go';
+                bSrv.textContent = '+ Créer un service';
+                bPrd.textContent = '✕ Fermer';
             } else {
-                btn.textContent = '✕ Fermer';
+                box.classList.add('hidden');
+                lTitl.textContent = 'Nom du service';
+                lDesc.textContent = 'Description du service';
+                lImg.textContent = 'Image de couverture du service (Cover)';
+                document.getElementById('titl').placeholder = 'Ex: Création de logo moderne';
+                bSrv.textContent = '✕ Fermer';
+                bPrd.textContent = '+ Publier un produit';
+            }
+
+            if (!keep) {
+                document.getElementById('edit').value = '';
+                form.reset();
+                document.getElementById('kind').value = type;
+                form.querySelector('button[type="submit"]').textContent = 'Publier';
             }
         }
 
-        // 4. Ajout OU Modification d'un Gig directement dans Supabase
+        // 4. Ajout OU Modification d'un Gig ou Produit dans Supabase
         async function add(e) {
             e.preventDefault();
             const editId = document.getElementById('edit').value;
-            const user = document.getElementById('name').textContent.trim();
+            const user = getU();
+            const kind = document.getElementById('kind').value;
             const titl = document.getElementById('titl').value;
             const desc = document.getElementById('desc').value;
             const pric = document.getElementById('pric').value;
+            const modl = document.getElementById('modl').value.trim();
+            const loc = document.getElementById('loc').value.trim();
             const tags = document.getElementById('tags').value.toLowerCase().trim();
             const files = document.getElementById('img').files;
 
-            // Conserve l'ancienne image si on modifie un service sans changer de photo
             const old = editId ? myGigs.find(g => g.id === editId) : null;
 
             const sendGig = async (picData) => {
@@ -301,19 +347,19 @@
                     const res = await fetch('/api/gigs', {
                         method: method,
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ id: editId, user, titl, desc, pric, tags, pic: picData })
+                        body: JSON.stringify({ id: editId, user, kind, titl, desc, pric, modl, loc, tags, pic: picData })
                     });
                     const data = await res.json();
 
                     if (res.ok && data.code === 'ok') {
                         alert(data.msg);
-                        togForm();
-                        await loadGigs(); // Recharge la liste à jour depuis Supabase
+                        openKind(kind);
+                        await loadGigs();
                     } else {
                         alert('Erreur : ' + (data.msg || 'Échec de l\'enregistrement'));
                     }
                 } catch (err) {
-                    alert("Erreur lors de l'enregistrement du service");
+                    alert("Erreur lors de l'enregistrement");
                 }
             };
 
@@ -328,18 +374,18 @@
             }
         }
 
-        // 5. Affichage des Gigs depuis Supabase (/api/gigs)
+        // 5. Affichage des Gigs et Produits depuis Supabase (/api/gigs)
         async function loadGigs() {
             const list = document.getElementById('list');
             if (!list) return;
             
-            const user = document.getElementById('name').textContent.trim();
+            const user = getU();
 
             try {
                 const res = await fetch('/api/gigs');
                 const result = await res.json();
                 const allGigs = (res.ok && result.data) ? result.data : [];
-                myGigs = allGigs.filter(g => g.user === user);
+                myGigs = allGigs.filter(g => g.user && g.user.trim().toLowerCase() === user.toLowerCase());
             } catch (err) {
                 myGigs = [];
             }
@@ -347,7 +393,7 @@
             list.innerHTML = '';
 
             if (myGigs.length === 0) {
-                list.innerHTML = '<p class="empty full">Vous n\'avez pas encore créé de service.</p>';
+                list.innerHTML = '<p class="empty full">Vous n\'avez pas encore créé de service ou produit.</p>';
                 return;
             }
 
@@ -363,34 +409,46 @@
                     ? `<img src="${item.pic}" class="cover" alt="Cover">`
                     : `<div class="cover empty-img">Aucune image</div>`;
 
+                const isProd = item.kind === 'produit';
+                const tagKind = isProd ? '📦 Produit' : '⚡ Service';
+                const extraHtml = isProd
+                    ? `<p class="info"><strong>Modèle :</strong> ${item.modl || 'Standard'} • <strong>📍</strong> ${item.loc || 'Haïti'}</p>`
+                    : '';
+
                 card.innerHTML = `
                     <div class="acts" onclick="event.stopPropagation()">
                         <button type="button" class="icon mod" title="Modifier" onclick="editGig('${item.id}')">✏️</button>
                         <button type="button" class="icon del" title="Supprimer" onclick="delGig('${item.id}')">🗑️</button>
                     </div>
                     ${imgHtml}
+                    <span class="id">${tagKind}</span>
                     <h3 class="titl">${item.titl}</h3>
                     <p class="desc">${item.desc || ''}</p>
+                    ${extraHtml}
                     <p class="num">${item.pric} HTG</p>
                 `;
                 list.appendChild(card);
             });
         }
 
-        // Prépare le formulaire pour modifier un Gig
+        // Prépare le formulaire pour modifier un Gig ou Produit
         function editGig(id) {
             const item = myGigs.find(g => g.id === id);
             if (!item) return;
+
+            const type = item.kind || 'service';
+            openKind(type, true);
 
             document.getElementById('edit').value = item.id;
             document.getElementById('titl').value = item.titl;
             document.getElementById('desc').value = item.desc || '';
             document.getElementById('pric').value = item.pric;
+            document.getElementById('modl').value = item.modl || '';
+            document.getElementById('loc').value = item.loc || '';
             document.getElementById('tags').value = item.tags || '';
 
             const form = document.getElementById('form');
             form.querySelector('button[type="submit"]').textContent = 'Enregistrer les modifications';
-            togForm(true);
             form.scrollIntoView({ behavior: 'smooth' });
         }
 
@@ -437,7 +495,7 @@ function getU() {
     if (raw) {
         try {
             const obj = JSON.parse(raw);
-            return obj.name || obj.email || raw;
+            return (obj.user || obj.name || obj.email || raw).trim();
         } catch (e) {
             return raw.trim();
         }
@@ -558,7 +616,7 @@ async function loadHist() {
     box.innerHTML = '';
     if (feed) feed.innerHTML = '';
 
-    const vend = document.getElementById('name').textContent.trim();
+    const vend = getU();
 
     try {
         const res = await fetch('/api/work', {
@@ -586,7 +644,12 @@ async function loadHist() {
                     const card = document.createElement('div');
                     card.className = 'card ord';
                     card.style.cursor = 'pointer';
-                    card.onclick = () => window.location.href = `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
+
+                    const dest = item.kind === 'produit'
+                       ? `vend.html?id=${encodeURIComponent(item.id)}`
+                       : `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
+                    card.onclick = () => window.location.href = dest;
+
                     card.innerHTML = `
                         <div class="row-l">
                             <span class="id">#${item.id}</span>
@@ -594,7 +657,7 @@ async function loadHist() {
                             <p class="info">Client : <strong>${item.name}</strong></p>
                         </div>
                         <div class="row-r">
-                            <span class="stat wait">${item.stat || 'En attente'}</span>
+                            <span class="stat ${item.stat === 'Service terminé' ? 'ok' : (item.stat === 'Service rejeté' ? 'err' : 'wait')}">${item.stat || 'En attente'}</span>
                             <p class="num">${item.gain || item.pric} HTG</p>
                         </div>
                     `;
@@ -603,7 +666,39 @@ async function loadHist() {
             }
         }
 
-        // 2. Affichage dans la colonne de droite : Messages en attente (#msgs) depuis Supabase
+        // 2. Affichage détaillé dans l'onglet Historique (affiché immédiatement sans attendre le chat)
+        if (logs.length === 0) {
+            box.innerHTML = '<div class="box empty full">Aucune activité récente pour le moment.</div>';
+        } else {
+            logs.forEach(item => {
+                const st = item.stat || 'En attente';
+                let css = 'wait';
+                if (st === 'Service terminé') css = 'ok';
+                if (st === 'Service rejeté') css = 'err';
+
+                const card = document.createElement('div');
+                card.className = 'card ord';
+                card.innerHTML = `
+                    <div class="row-l">
+                        <span class="id">Reçu #${item.id}</span>
+                        <h3 class="titl">${item.titl}</h3>
+                        <p class="info">
+                            <strong>Client :</strong> ${item.name} • 
+                            <strong>Contact :</strong> ${item.mail} • 
+                            <strong>MonCash :</strong> ${item.phone || item.num}
+                        </p>
+                        <p class="info"><strong>Consignes :</strong> ${item.need || 'En attente de détails...'}</p>
+                    </div>
+                    <div class="row-r">
+                        <span class="stat ${css}">${st}</span>
+                        <p class="num">${item.gain || item.pric} HTG</p>
+                    </div>
+                `;
+                box.appendChild(card);
+            });
+        }
+
+        // 3. Affichage dans la colonne de droite : Messages en attente (#msgs)
         const msgBox = document.getElementById('msgs');
         if (msgBox) {
             msgBox.innerHTML = '';
@@ -622,7 +717,12 @@ async function loadHist() {
 
                     const div = document.createElement('div');
                     div.className = 'chat';
-                    div.onclick = () => window.location.href = `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
+
+                    const dest = item.kind === 'produit'
+                        ? `vend.html?id=${encodeURIComponent(item.id)}`
+                        : `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
+                    div.onclick = () => window.location.href = dest;
+                    
                     div.innerHTML = `
                         <div class="top">
                             <strong>${item.name}</strong>
@@ -634,39 +734,6 @@ async function loadHist() {
                 }
             }
         }
-
-        // 3. Affichage détaillé dans l'onglet Historique
-        if (logs.length === 0) {
-            box.innerHTML = '<div class="box empty full">Aucune activité récente pour le moment.</div>';
-            return;
-        }
-
-        logs.forEach(item => {
-            const st = item.stat || 'En attente';
-            let css = 'wait';
-            if (st === 'Service terminé') css = 'ok';
-            if (st === 'Service rejeté') css = 'err';
-
-            const card = document.createElement('div');
-            card.className = 'card ord';
-            card.innerHTML = `
-                <div class="row-l">
-                    <span class="id">Reçu #${item.id}</span>
-                    <h3 class="titl">${item.titl}</h3>
-                    <p class="info">
-                        <strong>Client :</strong> ${item.name} • 
-                        <strong>Contact :</strong> ${item.mail} • 
-                        <strong>MonCash :</strong> ${item.phone || item.num}
-                    </p>
-                    <p class="info"><strong>Consignes :</strong> ${item.need || 'En attente de détails...'}</p>
-                </div>
-                <div class="row-r">
-                    <span class="stat ${css}">${st}</span>
-                    <p class="num">${item.gain || item.pric} HTG</p>
-                </div>
-            `;
-            box.appendChild(card);
-        });
     } catch (err) {
         console.error("Erreur de chargement du dashboard", err);
     }
@@ -694,10 +761,10 @@ async function sendOut(e) {
     }
 
     try {
-        const res = await fetch('/api/pay', {
+        const res = await fetch('/api/cash', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ type: 'out', user, num, pric })
+            body: JSON.stringify({ user, num, pric })
         });
         const data = await res.json();
 

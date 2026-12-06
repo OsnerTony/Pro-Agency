@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency | Livraison Vendeur</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-work">
+
+    <div class="top">
+        <a href="dashboard.html" class="logo">← Retour au Dashboard</a>
+        <span class="ord-tag">Vente #<strong id="ord">...</strong></span>
+    </div>
+
+    <div class="main">
+        <!-- En-tête de la vente -->
+        <div class="head-box">
+            <div>
+                <h1 id="titl">Chargement...</h1>
+                <p>Client : <strong id="name">...</strong> • Contact : <span id="mail">...</span></p>
+            </div>
+            <span id="stat" class="stat">En attente</span>
+        </div>
+
+        <!-- ZONE 1 : VALIDATION DE REMISE PAR CODE CLIENT -->
+        <div class="box">
+            <h3>Validation de la livraison (Code Client)</h3>
+            <p class="wait">Le paiement de <strong id="pric">0 HTG</strong> est sécurisé. Lors de la remise du produit, demandez au client son <strong>code secret à 6 chiffres</strong> et saisissez-le ci-dessous :</p>
+
+            <form id="pin-form" class="pin-bar" onsubmit="checkPin(event)">
+                <input type="text" id="pin-in" maxlength="6" required placeholder="Code à 6 chiffres">
+                <button type="submit" class="btn ok-btn">Valider le code et libérer mes gains</button>
+            </form>
+
+            <div id="done-msg" class="ready hidden">
+                <p><strong>✅ Livraison confirmée ! Vos gains sont disponibles dans votre Dashboard.</strong></p>
+            </div>
+        </div>
+
+        <!-- ZONE 2 : LIEU DE REMISE INDIQUÉ PAR LE CLIENT -->
+        <div id="need-box" class="box hidden">
+            <h3>Lieu de remise demandé par le client</h3>
+            <div id="view-need" class="saved-need"></div>
+        </div>
+
+        <!-- ZONE 3 : CHAT DIRECT AVEC L'ACHETEUR -->
+        <div class="box">
+            <div class="chat-top">
+                <h3>Discussion avec l'acheteur</h3>
+                <button type="button" class="btn btn-sm" onclick="refreshAll()">🔄 Actualiser</button>
+            </div>
+            <div id="msgs" class="msgs">
+                <div class="sys">Espace vendeur sécurisé.</div>
+            </div>
+            <form class="send-bar" onsubmit="sendMsg(event)">
+                <input type="text" id="text" required placeholder="Écrivez un message à l'acheteur...">
+                <button type="submit" class="btn">Envoyer</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let ordData = null;
+        let lastCount = -1;
+
+        window.onload = async function() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+
+            if (!id) {
+                window.location.href = 'dashboard.html';
+                return;
+            }
+
+            let chatMsgs = [];
+            try {
+                const [ordRes, chatRes] = await Promise.all([
+                    fetch(`/api/ship?id=${encodeURIComponent(id)}&role=vend`),
+                    fetch(`/api/chat?id=${encodeURIComponent(id)}`)
+                ]);
+                const ordJson = await ordRes.json();
+                const chatJson = await chatRes.json();
+
+                if (!ordRes.ok || !ordJson.data) {
+                    alert(ordJson.msg || 'Vente introuvable.');
+                    window.location.href = 'dashboard.html';
+                    return;
+                }
+                ordData = ordJson.data;
+                if (chatRes.ok && Array.isArray(chatJson.msgs)) {
+                    chatMsgs = chatJson.msgs;
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+                return;
+            }
+
+            const setTxt = (elId, val) => {
+                const el = document.getElementById(elId);
+                if (el) el.textContent = val;
+            };
+
+            setTxt('ord', ordData.id);
+            setTxt('titl', ordData.titl);
+            setTxt('name', ordData.name);
+            setTxt('mail', ordData.mail || ordData.num);
+            setTxt('pric', (ordData.gain || ordData.pric) + ' HTG');
+
+            updateStatUI(ordData.stat || 'En attente');
+
+            if (ordData.need) {
+                document.getElementById('need-box').classList.remove('hidden');
+                document.getElementById('view-need').innerHTML = `<p>${ordData.need}</p>`;
+            }
+
+            chatMsgs.forEach(c => renderMsg(c));
+            lastCount = chatMsgs.length;
+        };
+
+        function updateStatUI(st) {
+            const badge = document.getElementById('stat');
+            badge.textContent = st;
+            badge.className = 'stat';
+            if (st === 'Service terminé') {
+                badge.classList.add('ok');
+                document.getElementById('pin-form').classList.add('hidden');
+                document.getElementById('done-msg').classList.remove('hidden');
+            }
+            if (st === 'Service rejeté') {
+                badge.classList.add('err');
+            }
+        }
+
+        async function checkPin(e) {
+            e.preventDefault();
+            const pin = document.getElementById('pin-in').value.trim();
+            if (pin.length !== 6) {
+                alert('Entrez les 6 chiffres du code client.');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/ship', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'pin', id: ordData.id, pin })
+                });
+                const result = await res.json();
+
+                if (res.ok && result.code === 'ok') {
+                    ordData.stat = 'Service terminé';
+                    updateStatUI('Service terminé');
+                    await postChat(ordData.vend || ordData.user, '✅ Produit remis et code client validé.');
+                    alert(result.msg);
+                } else {
+                    alert(result.msg || 'Code incorrect');
+                }
+            } catch (err) {
+                alert('Erreur de communication avec le serveur');
+            }
+        }
+
+        async function loadChat() {
+            try {
+                const res = await fetch(`/api/chat?id=${encodeURIComponent(ordData.id)}`);
+                const result = await res.json();
+                if (res.ok && result.msgs && result.msgs.length !== lastCount) {
+                    const box = document.getElementById('msgs');
+                    box.innerHTML = '';
+                    result.msgs.forEach(c => renderMsg(c));
+                    lastCount = result.msgs.length;
+                }
+            } catch (err) {}
+        }
+
+        async function refreshAll() {
+            await loadChat();
+            const res = await fetch(`/api/ship?id=${encodeURIComponent(ordData.id)}&role=vend`);
+            const result = await res.json();
+            if (res.ok && result.data) {
+                ordData = result.data;
+                updateStatUI(ordData.stat || 'En attente');
+                if (ordData.need) {
+                    document.getElementById('need-box').classList.remove('hidden');
+                    document.getElementById('view-need').innerHTML = `<p>${ordData.need}</p>`;
+                }
+            }
+        }
+
+        async function sendMsg(e) {
+            e.preventDefault();
+            const input = document.getElementById('text');
+            const txt = input.value.trim();
+            if (!txt) return;
+
+            input.value = '';
+            await postChat(ordData.vend || ordData.user, txt);
+        }
+
+        async function postChat(sender, text) {
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: ordData.id, sender, text, role: 'vend' })
+                });
+                const result = await res.json();
+
+                if (res.ok && result.code === 'ok') {
+                    renderMsg(result.msg);
+                    lastCount++;
+                } else {
+                    alert('Erreur chat : ' + (result.msg || 'Impossible d\'envoyer'));
+                }
+            } catch (err) {
+                alert('Erreur d\'envoi du message');
+            }
+        }
+
+     function renderMsg(c) {
+            const box = document.getElementById('msgs');
+            const div = document.createElement('div');
+            div.className = 'msg ' + (c.role === 'vend' ? 'me' : 'them');
+            div.innerHTML = `<strong>${c.sender} :</strong> ${c.text} <span class="time">${c.time}</span>`;
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+    </script>
+
+</body>
+</html>   

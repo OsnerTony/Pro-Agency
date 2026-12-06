@@ -60,7 +60,10 @@
 
         <!-- ZONE 3 : CHAT EN DIRECT AVEC LE FREELANCER -->
         <div class="box">
-            <h3>Discussion directe</h3>
+            <div class="chat-top">
+                <h3>Discussion directe</h3>
+                <button type="button" class="btn btn-sm" onclick="refreshAll()">🔄 Actualiser</button>
+            </div>
             <div id="msgs" class="msgs">
                 <div class="sys">Espace sécurisé ouvert après paiement MonCash.</div>
             </div>
@@ -69,6 +72,7 @@
                 <button type="submit" class="btn">Envoyer</button>
             </form>
         </div>
+
     </div>
 
 
@@ -88,18 +92,27 @@
                 return;
             }
 
-            // Chargement direct de la commande depuis Supabase (/api/work)
+            // Chargement en parallèle de la commande et du chat
+            let chatMsgs = [];
             try {
-                const res = await fetch(`/api/work?id=${encodeURIComponent(id)}`);
-                const result = await res.json();
-                if (res.ok && result.data) {
-                    ordData = result.data;
-                }
-            } catch (err) {}
+                const [ordRes, chatRes] = await Promise.all([
+                    fetch(`/api/work?id=${encodeURIComponent(id)}`),
+                    fetch(`/api/chat?id=${encodeURIComponent(id)}`)
+                ]);
+                const ordJson = await ordRes.json();
+                const chatJson = await chatRes.json();
 
-            if (!ordData) {
-                alert('Commande introuvable.');
-                window.location.href = 'gigs.html';
+                if (!ordRes.ok || !ordJson.data) {
+                    alert(ordJson.msg || 'Commande introuvable.');
+                    window.location.href = 'gigs.html';
+                    return;
+                }
+                ordData = ordJson.data;
+                if (chatRes.ok && Array.isArray(chatJson.msgs)) {
+                    chatMsgs = chatJson.msgs;
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
                 return;
             }
 
@@ -125,19 +138,24 @@
                 }
             }
 
-            // Affichage des informations de base
-            document.getElementById('ord').textContent = ordData.id;
-            document.getElementById('titl').textContent = ordData.titl;
-            document.getElementById('vend').textContent = ordData.vend || ordData.user;
-            document.getElementById('name').textContent = ordData.name;
-            document.getElementById('pric').textContent = (ordData.gain || ordData.pric) + ' HTG';
+            // Affichage sécurisé des informations de base
+            const setTxt = (elId, val) => {
+                const el = document.getElementById(elId);
+                if (el) el.textContent = val;
+            };
+
+            setTxt('ord', ordData.id);
+            setTxt('titl', ordData.titl);
+            setTxt('vend', ordData.vend || ordData.user);
+            setTxt('name', ordData.name);
+            setTxt('pric', (ordData.gain || ordData.pric) + ' HTG');
 
             updateStatUI(ordData.stat || 'En attente');
 
             if (ordData.need) showSavedNeed(ordData.need);
 
             // Si un fichier a déjà été livré, affiche le bouton de téléchargement
-            if (ordData.work) {
+            if (ordData.fname) {
                 const fName = ordData.fname || ordData.fName || 'Livrable_ProAgency';
                 if (role === 'vend') {
                     document.getElementById('file').innerHTML = `
@@ -156,7 +174,8 @@
                 }
             }
 
-            await loadChat();
+             chatMsgs.forEach(c => renderMsg(c));
+            lastCount = chatMsgs.length;
         };
 
         function updateStatUI(st) {
@@ -200,11 +219,30 @@
             }
         }
 
-        // Télécharge le fichier ET valide automatiquement la commande dans Supabase
+        // Télécharge le fichier à la demande ET valide automatiquement la commande
         async function dlWork() {
-            if (!ordData || !ordData.work) return;
-            const fName = ordData.fname || ordData.fName || 'Livrable_ProAgency';
+            if (!ordData || !ordData.fname) return;
+            const fName = ordData.fname || 'Livrable_ProAgency';
 
+            // 1. Télécharge le fichier lourd depuis Supabase uniquement au moment du clic
+            let fileData = ordData.work;
+            if (!fileData) {
+                try {
+                    const fRes = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}&file=1`);
+                    const fJson = await fRes.json();
+                    if (fRes.ok && fJson.data && fJson.data.work) {
+                        fileData = fJson.data.work;
+                        ordData.work = fileData;
+                    }
+                } catch (e) {}
+            }
+
+            if (!fileData) {
+                alert('Impossible de récupérer le fichier.');
+                return;
+            }
+
+            // 2. Valide le paiement et passe le statut à "Service terminé"
             if (ordData.stat !== 'Service terminé') {
                 const ok = confirm('Télécharger ce fichier validera la réception du service et libérera le paiement au freelancer. Continuer ?');
                 if (!ok) return;
@@ -230,8 +268,9 @@
                 }
             }
 
+            // 3. Lance le téléchargement sur l'appareil du client
             const link = document.createElement('a');
-            link.href = ordData.work;
+            link.href = fileData;
             link.download = fName;
             document.body.appendChild(link);
             link.click();
@@ -269,7 +308,7 @@
             box.innerHTML = `<strong>Consignes envoyées :</strong><p>${text}</p>`;
         }
 
-        let lastCount = 0;
+        let lastCount = -1;
 
         // 3. Charger les messages depuis Supabase sans doublons
         async function loadChat() {
@@ -288,36 +327,26 @@
             } catch (err) {}
         }
 
-        // Vérifie toutes les 3 secondes les nouveaux messages et le statut de la commande
-        setInterval(async () => {
-            if (!ordData || !ordData.id) return;
+       async function refreshAll() {
             await loadChat();
+            const res = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}`);
+            const result = await res.json();
+            if (res.ok && result.data) {
+                ordData = result.data;
+                updateStatUI(ordData.stat || 'En attente');
 
-            try {
-                const res = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}`);
-                const result = await res.json();
-                if (res.ok && result.data) {
-                    // Met à jour le statut en direct (ex: passe à "Service terminé" chez le freelancer)
-                    if (result.data.stat !== ordData.stat) {
-                        ordData.stat = result.data.stat;
-                        updateStatUI(ordData.stat);
-                    }
-                    // Si le client n'a pas encore vu le fichier livré, l'affiche dès que le freelancer l'envoie
-                    if (role !== 'vend' && result.data.work && !ordData.work) {
-                        ordData.work = result.data.work;
-                        ordData.fname = result.data.fname;
-                        const fName = ordData.fname || 'Livrable_ProAgency';
-                        document.getElementById('file').innerHTML = `
-                            <div class="ready">
-                                <p><strong>Fichier livré : ${fName}</strong></p>
-                                <p class="wait">⚠️ Télécharger ce fichier validera automatiquement la livraison et libérera le paiement au freelancer.</p>
-                                <button type="button" class="btn ok-btn" onclick="dlWork()">Télécharger et valider le service</button>
-                            </div>
-                        `;
-                    }
+                if (role !== 'vend' && ordData.fname) {
+                    const fName = ordData.fname || 'Livrable_ProAgency';
+                    document.getElementById('file').innerHTML = `
+                        <div class="ready">
+                            <p><strong>Fichier livré : ${fName}</strong></p>
+                            <p class="wait">⚠️ Télécharger ce fichier validera automatiquement la livraison et libérera le paiement au freelancer.</p>
+                            <button type="button" class="btn ok-btn" onclick="dlWork()">Télécharger et valider le service</button>
+                        </div>
+                    `;
                 }
-            } catch (err) {}
-        }, 1500);
+            }
+        }
 
         async function sendMsg(e) {
             e.preventDefault();
@@ -346,6 +375,9 @@
 
                 if (res.ok && result.code === 'ok') {
                     renderMsg(result.msg);
+                    lastCount++;
+                } else {
+                    alert('Erreur chat : ' + (result.msg || 'Impossible d\'envoyer'));
                 }
             } catch (err) {
                 alert('Erreur d\'envoi du message');

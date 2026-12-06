@@ -14,14 +14,17 @@ export default async function handler(req, res) {
         }
 
         const clean = user.trim();
-        // Recherche du compte par nom, email ou téléphone dans Supabase
+        // Recherche insensible aux majuscules, compatible avec les espaces et sans guillemets invalides
         const { data: item, error } = await db
             .from('users')
             .select('*')
-            .or(`name.eq.${clean},mail.eq.${clean},phone.eq.${clean}`)
+            .or(`name.ilike.${clean},mail.ilike.${clean},phone.eq.${clean}`)
             .maybeSingle();
 
-        if (error || !item) {
+        if (error) {
+            return res.status(400).json({ code: 'err', msg: 'Erreur Supabase : ' + error.message });
+        }
+        if (!item) {
             return res.status(400).json({ code: 'err', msg: 'Compte introuvable (inscrivez-vous d\'abord)' });
         }
 

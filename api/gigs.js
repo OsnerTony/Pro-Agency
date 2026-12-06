@@ -3,7 +3,7 @@ import { db } from './db.js';
 export default async function handler(req, res) {
     // POST : Un freelance ajoute un service depuis son dashboard
     if (req.method === 'POST') {
-        const { user, titl, desc, pric, job, tags, pic } = req.body;
+        const { user, titl, desc, pric, job, tags, pic, kind, modl, loc } = req.body;
 
         if (!user || !titl || !pric) {
             return res.status(400).json({ code: 'err', msg: 'Champs manquants' });
@@ -16,7 +16,10 @@ export default async function handler(req, res) {
             pric: parseInt(pric),
             job: job || "Freelancer",
             tags: tags || "",
-            pic: pic || ""
+            pic: pic || "",
+            kind: kind || "service",
+            modl: modl || "",
+            loc: loc || ""
         };
 
         const { data, error } = await db
@@ -71,14 +74,23 @@ export default async function handler(req, res) {
 
     // PUT : Modifier un service existant
     if (req.method === 'PUT') {
-        const { id, titl, desc, pric, tags, pic } = req.body;
+        const { id, titl, desc, pric, tags, pic, kind, modl, loc } = req.body;
         if (!id || !titl || !pric) {
             return res.status(400).json({ code: 'err', msg: 'Données manquantes' });
         }
 
         const { data, error } = await db
             .from('gigs')
-            .update({ titl, desc, pric: parseInt(pric), tags, pic })
+            .update({
+                titl,
+                desc,
+                pric: parseInt(pric),
+                tags,
+                pic,
+                kind: kind || "service",
+                modl: modl || "",
+                loc: loc || ""
+            })
             .eq('id', id)
             .select()
             .single();

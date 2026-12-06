@@ -15,7 +15,7 @@ export default async function handler(req, res) {
             .maybeSingle();
 
         if (error) {
-            return res.status(500).json({ code: 'err', msg: 'Erreur lecture commande' });
+            return res.status(500).json({ code: 'err', msg: 'Erreur Supabase : ' + error.message });
         }
 
         return res.status(200).json({

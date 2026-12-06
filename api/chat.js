@@ -47,7 +47,7 @@ export default async function handler(req, res) {
             .single();
 
         if (error) {
-            return res.status(500).json({ code: 'err', msg: 'Erreur envoi message' });
+            return res.status(500).json({ code: 'err', msg: 'Erreur Supabase : ' + error.message });
         }
 
         return res.status(201).json({

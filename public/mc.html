@@ -36,12 +36,14 @@
 
     <script>
         let ordId = '';
+        let kind = 'service';
 
         window.onload = function() {
             const params = new URLSearchParams(window.location.search);
             ordId = params.get('id');
             const pric = params.get('pric');
             const num = params.get('num');
+            kind = params.get('kind') || 'service';
 
             if (!ordId || !pric) {
                 window.location.href = 'gigs.html';
@@ -62,7 +64,8 @@
             }
 
             alert('API MonCash : Paiement validé !');
-            window.location.href = `work.html?id=${encodeURIComponent(ordId)}`;
+            const page = kind === 'produit' ? 'ship.html' : 'work.html';
+            window.location.href = `${page}?id=${encodeURIComponent(ordId)}`;
         }
     </script>
 

@@ -53,11 +53,14 @@
 
 
     <script>
+        let kind = 'service';
+
         window.onload = function() {
             const params = new URLSearchParams(window.location.search);
             const user = params.get('user');
             const titl = params.get('titl');
             const pric = params.get('pric');
+            kind = params.get('kind') || 'service';
 
             if (!user || !titl || !pric) {
                 window.location.href = 'gigs.html';
@@ -67,6 +70,11 @@
             document.getElementById('user').textContent = user;
             document.getElementById('titl').textContent = titl;
             document.getElementById('pric').textContent = pric;
+
+            const tag = document.querySelector('.tag');
+            if (tag && kind === 'produit') {
+                tag.textContent = 'Achat produit sécurisé';
+            }
         };
 
         async function payNow(e) {
@@ -77,10 +85,11 @@
                 num: document.getElementById('num').value.trim(),
                 pric: document.getElementById('pric').textContent,
                 titl: document.getElementById('titl').textContent,
-                user: document.getElementById('user').textContent
+                user: document.getElementById('user').textContent,
+                kind: kind
             };
 
-           try {
+            try {
                 const res = await fetch('/api/pay', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -89,8 +98,6 @@
                 const result = await res.json();
 
                 if (res.ok && result.code === 'ok') {
-                   
-                    // Redirection vers le portail MonCash (mc.html) avec le montant automatique
                     window.location.href = result.url;
                 } else {
                     alert('Erreur : ' + result.msg);
