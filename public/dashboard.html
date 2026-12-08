@@ -155,31 +155,37 @@
 
 
         <!-- Section 5 : Retrait des gains via MonCash -->
-<div id="cash" class="page hidden">
-    <div class="bar">
-        <h2>Retrait de mes gains (MonCash)</h2>
-    </div>
+        <div id="cash" class="page hidden">
+            <div class="bar">
+                <h2>Retrait de mes gains (MonCash)</h2>
+            </div>
 
-    <div class="card">
-        <p class="info">Solde disponible pour retrait : <strong id="solde">0 HTG</strong></p>
-        <p class="info">Règles : Montant minimum de <strong>3 000 HTG</strong> • Frais de plateforme : <strong>1.5 %</strong>.</p>
-    </div>
+            <div class="card cash-card">
+                <div class="cash-top">
+                    <span class="cash-lbl">Solde disponible pour retrait</span>
+                    <strong id="solde" class="cash-solde">0 HTG</strong>
+                </div>
+                <p class="cash-rule">
+                    Règles : Montant minimum de <strong>3 000 HTG</strong> • 
+                    Frais de plateforme : <span class="fee-red">1.5 %</span>
+                </p>
+            </div>
 
-    <form id="out-form" class="box add" onsubmit="sendOut(event)">
-        <div class="item">
-            <label>Numéro MonCash (8 chiffres)</label>
-            <input type="tel" id="out-num" required maxlength="8" placeholder="Ex: 37123456">
+            <form id="out-form" class="box add cash-form" onsubmit="sendOut(event)">
+                <div class="item">
+                    <label>Numéro MonCash (8 chiffres)</label>
+                    <input type="tel" id="out-num" required maxlength="8" placeholder="Ex: 37123456">
+                </div>
+                <div class="item">
+                    <label>Montant à retirer (Minimum 3 000 HTG)</label>
+                    <input type="number" id="out-pric" required min="3000" placeholder="Ex: 3000" oninput="calcFee()">
+                </div>
+                <div class="cash-calc">
+                    <p id="fee-info" class="info">Frais (1.5 %) : <span class="fee-red">0 HTG</span> • Vous recevrez : <strong class="net-ok">0 HTG</strong></p>
+                </div>
+                <button type="submit" class="btn cash-btn">Demander le retrait MonCash</button>
+            </form>
         </div>
-        <div class="item">
-            <label>Montant à retirer (Minimum 3 000 HTG)</label>
-            <input type="number" id="out-pric" required min="3000" placeholder="Ex: 3000" oninput="calcFee()">
-        </div>
-        <div class="item">
-            <p id="fee-info" class="info">Frais (1.5 %) : 0 HTG • Vous recevrez : <strong>0 HTG</strong></p>
-        </div>
-        <button type="submit" class="btn">Demander le retrait MonCash</button>
-    </form>
-</div>
 
         <!-- Section 2 : Mes Gigs (Services numériques uniquement) -->
          <div id="gigs" class="page hidden">
@@ -918,8 +924,8 @@ function calcFee() {
     const val = parseInt(document.getElementById('out-pric').value || 0);
     const fee = Math.round(val * 0.015);
     const net = Math.max(0, val - fee);
-    document.getElementById('fee-info').innerHTML = 
-        `Frais (1.5 %) : ${fee} HTG • Vous recevrez : <strong>${net} HTG</strong>`;
+    document.getElementById('fee-info').innerHTML =
+        `Frais (1.5 %) : <span class="fee-red">${fee} HTG</span> • Vous recevrez : <strong class="net-ok">${net} HTG</strong>`;
 }
 
 // Envoie la demande de retrait vers /api/pay (type: 'out')

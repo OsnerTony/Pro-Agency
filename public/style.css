@@ -752,6 +752,75 @@ font-weight: 800;
 color: #0f172a;
 margin: 0;
 }
+
+/* Onglet Retrait MonCash (#cash) */
+.p-dash #cash .cash-card {
+    max-width: 550px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 5px solid #0070f3;
+    border-radius: 12px;
+    padding: 22px 24px;
+}
+
+.p-dash #cash .cash-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #dbeafe;
+}
+
+.p-dash #cash .cash-lbl {
+    font-size: 14px;
+    color: #1e3a8a;
+    font-weight: 600;
+}
+
+.p-dash #cash .cash-solde {
+    font-size: 24px;
+    color: #0070f3;
+    font-weight: 700;
+}
+
+.p-dash #cash .cash-rule {
+    margin: 12px 0 0 0;
+    font-size: 13px;
+    color: #475569;
+}
+
+.p-dash #cash .fee-red {
+    color: #e11d48;
+    font-weight: 700;
+}
+
+.p-dash #cash .net-ok {
+    color: #15803d;
+    font-size: 15px;
+}
+
+.p-dash #cash .cash-calc {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+
+.p-dash #cash .cash-calc .info {
+    margin: 0;
+    font-size: 14px;
+    color: #334155;
+}
+
+.p-dash #cash .cash-btn {
+    background: #e11d48;
+}
+
+.p-dash #cash .cash-btn:hover {
+    background: #be123c;
+}
+
 /* ==========================================================================
 4. PAGE CATALOGUE SERVICES & PRODUITS ()
 ========================================================================== */
@@ -1522,4 +1591,270 @@ text-align: center;
 
 .p-work .dl-btn:hover {
     background: #005bb5;
+}
+
+/* ==========================================================================
+   9. ADAPTATION MOBILE RESPONSIVE (Écrans <= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+
+    html, body {
+        overflow-x: hidden;
+    }
+
+    /* Évite le zoom automatique sur les champs de saisie sur téléphone */
+    .item input,
+    .item select,
+    textarea {
+        font-size: 16px;
+    }
+
+    /* 1. Connexion / Inscription (p-log) */
+    .p-log {
+        padding: 16px;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .p-log .box {
+        padding: 22px 18px;
+    }
+
+    /* 2. Dashboard : Barre latérale transformée en barre collée en haut */
+    .p-dash {
+        flex-direction: column;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .p-dash .nav {
+        width: 100%;
+        box-sizing: border-box;
+        border-right: none;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 12px 14px;
+        position: sticky;
+        top: 0;
+        z-index: 30;
+    }
+
+    .p-dash .logo {
+        margin: 0 0 10px 0;
+        font-size: 20px;
+    }
+
+    .p-dash .menu {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 6px;
+        padding-bottom: 4px;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .p-dash .menu button {
+        white-space: nowrap;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+
+    .p-dash .menu button.out {
+        margin-top: 0;
+        margin-left: auto;
+    }
+
+    .p-dash .main {
+        padding: 20px 14px;
+    }
+
+    .p-dash .head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin-bottom: 20px;
+    }
+
+    .p-dash .head h1 {
+        font-size: 20px;
+    }
+
+    /* Compteurs de l'Accueil Dashboard (Commandes, Gains, Avis) */
+    .p-dash .grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .p-dash .wrap {
+        flex-direction: column;
+    }
+
+    .p-dash .left,
+    .p-dash .side {
+        width: 100%;
+        box-sizing: border-box;
+        min-height: auto;
+    }
+
+    /* Carte Profil & Boutique + Menu 3 points */
+    .p-dash .p-card {
+        padding: 20px 16px;
+    }
+
+    .p-dash .p-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        padding-right: 36px;
+    }
+
+    .p-dash #p-name {
+        font-size: 20px;
+    }
+
+    .p-dash .p-form-acts {
+        flex-direction: column;
+    }
+
+    /* Cartes Historique & Commandes récentes */
+    .p-dash .card.ord {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .p-dash .row-r {
+        text-align: left;
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid #f1f5f9;
+        padding-top: 10px;
+    }
+
+    .p-dash .card.ord .stat {
+        margin-bottom: 0;
+    }
+
+    /* 3. Catalogue Services & Produits (p-gigs) : 1 colonne sur mobile */
+    .p-gigs .top {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 14px 16px;
+    }
+
+    .p-gigs .find input {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .p-gigs .main {
+        padding: 20px 14px;
+    }
+
+    .p-gigs .grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    /* 4. Fiche Profil & Boutique publique (p-prof) */
+    .p-prof .top {
+        padding: 14px 16px;
+    }
+
+    .p-prof .main {
+        padding: 0 14px;
+        margin: 18px auto;
+    }
+
+    .p-prof .card {
+        padding: 20px 16px;
+    }
+
+    .p-prof .head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .p-prof .item {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .p-prof .act {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        text-align: left;
+        border-top: 1px solid #f1f5f9;
+        padding-top: 10px;
+    }
+
+    .p-prof .pric {
+        margin-bottom: 0;
+    }
+
+    /* 5. Paiement MonCash & Simulateur (p-pay & p-mc) */
+    .p-pay .top {
+        padding: 14px 16px;
+    }
+
+    .p-pay .main {
+        padding: 0 14px;
+        margin: 18px auto;
+    }
+
+    .p-pay .info-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .p-pay .pric-box {
+        width: 100%;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+    .p-mc {
+        padding: 16px;
+    }
+
+    /* 6. Espaces Commande, Livraison & Vendeur (p-work) */
+    .p-work .top {
+        padding: 14px 16px;
+    }
+
+    .p-work .main {
+        padding: 0 14px;
+        margin: 18px auto;
+    }
+
+    .p-work .head-box {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 16px;
+    }
+
+    .p-work .box {
+        padding: 18px 16px;
+    }
+
+    .p-work .acts,
+    .p-work .pin-bar,
+    .p-work .send-bar {
+        flex-direction: column;
+    }
+
+    .p-work .send-bar .btn {
+        width: 100%;
+    }
+
+    .p-work .msg {
+        max-width: 88%;
+    }
 }
