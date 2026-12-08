@@ -38,7 +38,7 @@ export default async function handler(req, res) {
 
             const { data: mine, error } = await db
                 .from('orders')
-                .select('*')
+                .select('id, user, vend, titl, name, mail, num, pric, gain, stat, need, kind, created_at')
                 .ilike('vend', vend.trim())
                 .order('created_at', { ascending: false });
 

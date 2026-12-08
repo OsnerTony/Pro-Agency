@@ -122,9 +122,14 @@ export default async function handler(req, res) {
         return res.status(500).json({ code: 'err', msg: 'Erreur sauvegarde retrait : ' + outErr.message });
     }
 
+    const mcUrl = (!process.env.MC_ID || !process.env.MC_SEC)
+        ? `mc.html?id=${encodeURIComponent(outId)}&pric=${encodeURIComponent(net)}&num=${encodeURIComponent(clean)}&kind=retrait`
+        : '';
+
     return res.status(200).json({
         code: 'ok',
-        msg: `Retrait validé ! ${net} HTG envoyés sur le ${clean} (Frais Pro-Agency 1.5% : ${fee} HTG).`,
+        msg: `Retrait de ${net} HTG prêt (Frais Pro-Agency 1.5% : ${fee} HTG). Confirmation MonCash...`,
+        url: mcUrl,
         solde: dispo - amount,
         data: outData
     });

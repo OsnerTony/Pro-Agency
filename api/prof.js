@@ -1,9 +1,9 @@
 import { db } from './db.js';
 
 export default async function handler(req, res) {
-    // POST : Créer ou modifier le profil du freelance
+    // POST : Créer ou modifier le profil du freelance ou de la boutique
     if (req.method === 'POST') {
-        const { user, job, bio, info, pic } = req.body;
+        const { user, kind, shop, loc, job, bio, info, pic } = req.body;
 
         if (!user) {
             return res.status(400).json({ code: 'err', msg: 'Utilisateur manquant' });
@@ -11,7 +11,19 @@ export default async function handler(req, res) {
 
         const { error } = await db
             .from('profiles')
-            .upsert({ user: user.trim(), job, bio, info, pic }, { onConflict: 'user' });
+            .upsert(
+                {
+                    user: user.trim(),
+                    kind: kind || 'freelancer',
+                    shop: shop || '',
+                    loc: loc || '',
+                    job,
+                    bio,
+                    info,
+                    pic
+                },
+                { onConflict: 'user' }
+            );
 
         if (error) {
             return res.status(500).json({ code: 'err', msg: 'Erreur Supabase : ' + error.message });
@@ -23,18 +35,18 @@ export default async function handler(req, res) {
         });
     }
 
-    // GET : Charger le profil d'un freelance
+    // GET : Charger le profil ou la boutique
     if (req.method === 'GET') {
         const { user } = req.query;
         const { data } = await db
             .from('profiles')
             .select('*')
-            .eq('user', user)
+            .ilike('user', (user || '').trim())
             .maybeSingle();
 
         return res.status(200).json({ 
             code: 'ok', 
-            data: data || { job: '', bio: '', info: '', pic: '' } 
+            data: data || { kind: 'freelancer', shop: '', loc: '', job: '', bio: '', info: '', pic: '' } 
         });
     }
 

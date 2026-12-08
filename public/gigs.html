@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pro-Agency - Recherche de Services</title>
+    <title>Pro-Agency - Services & Produits</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="p-gigs">
@@ -12,88 +12,128 @@
     <div class="top">
         <a href="index.html" class="logo">Pro-Agency</a>
         <div class="find">
-            <input type="text" id="seek" oninput="findGigs()" placeholder="Rechercher un service (ex: logo, site, traduction)...">
+            <input type="text" id="seek" oninput="findGigs()" placeholder="Rechercher un service ou un produit (ex: logo, iPhone, Tabarre)...">
         </div>
     </div>
 
     <!-- Conteneur des résultats -->
     <div class="main">
-        <h2>Freelancers disponibles pour votre recherche</h2>
+        <div class="bar-top">
+            <h2>Services & Produits disponibles</h2>
+            <div class="tabs">
+                <button type="button" id="f-all" class="tab act" onclick="setKind('all')">Tout</button>
+                <button type="button" id="f-srv" class="tab" onclick="setKind('service')">⚡ Services</button>
+                <button type="button" id="f-prd" class="tab" onclick="setKind('produit')">📦 Produits</button>
+            </div>
+        </div>
+
         <div id="list" class="grid">
             <!-- Rempli dynamiquement par le script -->
         </div>
     </div>
 
-
     <script>
-    window.onload = async function() {
+        let allItems = [];
+        let curKind = 'all';
+        const picsCache = {};
+
+        window.onload = async function() {
             const params = new URLSearchParams(window.location.search);
-            const searchWord = params.get('search');
+            const searchWord = params.get('search') || '';
+            const kindParam = params.get('kind');
+
+            if (kindParam === 'service' || kindParam === 'produit') {
+                curKind = kindParam;
+                updateTabs();
+            }
 
             if (searchWord) {
                 document.getElementById('seek').value = searchWord;
-                await findGigs();
-            } else {
-                await fetchFromApi('');
             }
+            await fetchFromApi(searchWord);
         };
 
-        // Recherche en direct depuis la barre
+        function setKind(k) {
+            curKind = k;
+            updateTabs();
+            renderFiltered();
+        }
+
+        function updateTabs() {
+            document.getElementById('f-all').classList.toggle('act', curKind === 'all');
+            document.getElementById('f-srv').classList.toggle('act', curKind === 'service');
+            document.getElementById('f-prd').classList.toggle('act', curKind === 'produit');
+        }
+
         async function findGigs() {
             const val = document.getElementById('seek').value;
             await fetchFromApi(val);
         }
 
-        // Interroge /api/gigs connecté à Supabase
         async function fetchFromApi(searchQuery) {
             try {
                 const res = await fetch(`/api/gigs?search=${encodeURIComponent(searchQuery)}`);
                 const result = await res.json();
-                
+
                 if (result.code === 'ok' && result.data) {
-                    await displayGigs(result.data);
+                    allItems = result.data;
+                    await renderFiltered();
                 }
             } catch (err) {
                 console.error("Erreur API", err);
             }
         }
 
-        async function displayGigs(data) {
+        async function renderFiltered() {
             const list = document.getElementById('list');
             list.innerHTML = '';
 
+            const data = allItems.filter(item => {
+                if (curKind === 'all') return true;
+                const k = item.kind || 'service';
+                return k === curKind;
+            });
+
             if (data.length === 0) {
-                list.innerHTML = '<p class="empty">Aucun service ne correspond à cette recherche.</p>';
+                list.innerHTML = '<p class="empty">Aucun service ou produit ne correspond à cette recherche.</p>';
                 return;
             }
 
-            // Récupère les photos de profil depuis Supabase (/api/prof) sans doublonner les appels
-            const pics = {};
-            const users = [...new Set(data.map(item => item.user).filter(Boolean))];
+            // Charge uniquement les photos de profil pas encore mises en cache
+            const users = [...new Set(data.map(item => item.user).filter(u => u && !(u in picsCache)))];
             for (const u of users) {
                 try {
                     const pRes = await fetch(`/api/prof?user=${encodeURIComponent(u)}`);
                     const pData = await pRes.json();
-                    if (pRes.ok && pData.data && pData.data.pic) {
-                        pics[u] = pData.data.pic;
-                    }
-                } catch (e) {}
+                    picsCache[u] = (pRes.ok && pData.data && pData.data.pic) ? pData.data.pic : '';
+                } catch (e) {
+                    picsCache[u] = '';
+                }
             }
 
             data.forEach(item => {
                 const card = document.createElement('div');
                 card.className = 'card';
-                
-                const face = pics[item.user] || '';
+
+                const face = picsCache[item.user] || '';
                 const letter = item.user ? item.user.charAt(0).toUpperCase() : 'P';
-                const avatar = face 
+                const avatar = face
                     ? `<img src="${face}" class="pic" alt="User">`
                     : `<div class="fake">${letter}</div>`;
-                    
-                let cover = item.pic; 
-                if (!cover) {
-                    cover = "https://unsplash.com"; 
-                }
+
+                const cover = item.pic || 'https://unsplash.com';
+                const isProd = item.kind === 'produit';
+
+                const badgeHtml = isProd
+                    ? `<span class="kind-tag prod">📦 Produit physique</span>`
+                    : `<span class="kind-tag srv">⚡ Service numérique</span>`;
+
+                const metaHtml = isProd
+                    ? `<p class="prod-meta"><strong>Modèle :</strong> ${item.modl || 'Standard'} • <strong>📍</strong> ${item.loc || 'Haïti'}</p>`
+                    : '';
+
+                const payUrl = `pay.html?user=${encodeURIComponent(item.user)}&titl=${encodeURIComponent(item.titl)}&pric=${encodeURIComponent(item.pric)}&kind=${isProd ? 'produit' : 'service'}`;
+                const profUrl = `prof.html?user=${encodeURIComponent(item.user)}`;
 
                 card.innerHTML = `
                     <div class="user">
@@ -101,24 +141,29 @@
                         <div>
                             <h3 class="name">${item.user}</h3>
                         </div>
+                        ${badgeHtml}
                     </div>
-                    
+
                     <div>
                         <p class="titl">${item.titl}</p>
                         <p class="desc">${item.desc || ''}</p>
+                        ${metaHtml}
                     </div>
-                    
-                    <img src="${cover}" class="img" alt="Gig Cover">
-                    
+
+                    <img src="${cover}" class="img" alt="Cover">
+
                     <div class="foot">
                         <span class="pric">${item.pric} HTG</span>
-                        <button class="btn" onclick="window.location.href='prof.html?user=${encodeURIComponent(item.user)}'">Voir le profil</button>
+                        <div class="foot-btns">
+                            <button type="button" class="btn alt" onclick="window.location.href='${profUrl}'">Profil</button>
+                            <button type="button" class="btn" onclick="window.location.href='${payUrl}'">Commander</button>
+                        </div>
                     </div>
                 `;
                 list.appendChild(card);
             });
         }
     </script>
-    
+
 </body>
 </html>

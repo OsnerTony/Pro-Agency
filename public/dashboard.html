@@ -15,6 +15,7 @@
             <button id="tab1" class="act" onclick="view('home')">Accueil</button>
             <button id="tab4" onclick="view('prof')">Mon Profil</button>
             <button id="tab2" onclick="view('gigs')">Mes Gigs</button>
+            <button id="tab6" onclick="view('prods')">Mes Produits</button>
             <button id="tab3" onclick="view('hist')">Historique</button>
             <button type="button" id="tab5" class="tab" onclick="view('cash')">Retrait</button>
             <button class="out" onclick="exit()">Quitter</button>
@@ -66,51 +67,92 @@
             </div>
         </div> 
               
-        <!-- Section 4 : Gestion du Profil Freelancer -->
+        <!-- Section 4 : Gestion du Profil Freelancer ou Boutique -->
         <div id="prof" class="page hidden">
             <div class="bar">
-                <h2>Mon Profil Professionnel</h2>
-                <button type="button" id="p-btn" class="btn plus" onclick="togProf()">+ Créer votre profil</button>
+                <h2>Mon Profil & Ma Boutique</h2>
+                <button type="button" id="p-btn" class="btn plus" onclick="togProf()">+ Créer votre profil / boutique</button>
             </div>
 
-            <!-- Aperçu du profil enregistré -->
+            <!-- Aperçu enregistré (Allongé + Menu 3 points) -->
             <div id="p-view" class="card p-card hidden">
-                <div class="p-top">
-                    <div id="p-pic" class="p-pic">P</div>
-                    <div>
-                        <h3 id="p-name">Nom du Freelancer</h3>
-                        <p id="p-star" class="p-star">⭐⭐⭐⭐⭐ (5.0 • Nouveau)</p>
-                        <p id="p-job" class="p-job">Métier / Spécialité</p>
+                <div class="p-dots-wrap">
+                    <button type="button" class="p-dots" onclick="togMenu(event)" title="Options">⋮</button>
+                    <div id="p-menu" class="p-menu hidden">
+                        <button type="button" onclick="editProf()">✏️ Modifier</button>
+                        <button type="button" id="p-switch" onclick="switchKind()">🏪 Passer en Boutique</button>
                     </div>
                 </div>
+
+                <div class="p-top">
+                    <div id="p-pic" class="p-pic">P</div>
+                    <div class="p-head">
+                        <div class="p-row">
+                            <h3 id="p-name">Nom</h3>
+                            <span id="p-badge" class="kind-tag srv">⚡ Freelancer</span>
+                        </div>
+                        <p id="p-job" class="p-job">Spécialité / Catégorie</p>
+                        <p id="p-star" class="p-star">⭐⭐⭐⭐⭐ (5.0 • Nouveau)</p>
+                        <p id="p-loc" class="p-loc hidden"></p>
+                    </div>
+                </div>
+
                 <p id="p-bio" class="p-bio"></p>
+
                 <div class="p-box">
-                    <strong>À propos :</strong>
+                    <strong id="p-info-lbl">À propos :</strong>
                     <p id="p-info"></p>
                 </div>
             </div>
 
-            <!-- Formulaire masqué par défaut -->
+            <!-- Formulaire unique flexible (Freelancer OU Boutique) -->
             <form id="p-form" class="box add hidden" onsubmit="saveProf(event)">
                 <div class="item">
-                    <label>Photo ou logo du profil</label>
+                    <label>Votre activité sur Pro-Agency</label>
+                    <select id="p-kind" onchange="togRole()">
+                        <option value="freelancer">Freelancer (Services numériques)</option>
+                        <option value="boutique">Vendeur / Boutique (Produits physiques)</option>
+                    </select>
+                </div>
+
+                <div id="shop-box" class="hidden">
+                    <div class="item">
+                        <label>Nom de la boutique</label>
+                        <input type="text" id="shop" placeholder="Ex: TechStore Haïti">
+                    </div>
+                    <div class="item">
+                        <label>Localisation de la boutique (Ville / Quartier)</label>
+                        <input type="text" id="p-in-loc" placeholder="Ex: Pétion-Ville, Delmas 33">
+                    </div>
+                </div>
+
+                <div class="item">
+                    <label id="lbl-pfile">Photo de profil</label>
                     <input type="file" id="file" accept="image/*">
                 </div>
+
                 <div class="item">
-                    <label>Type de service (Métier)</label>
+                    <label id="lbl-pjob">Type de service (Métier)</label>
                     <input type="text" id="job" required placeholder="Ex: Graphiste & Designer Web">
                 </div>
+
                 <div class="item">
-                    <label>Description (Bio courte)</label>
+                    <label id="lbl-pbio">Description courte</label>
                     <input type="text" id="bio" required placeholder="Ex: Spécialiste en création d'identité visuelle...">
                 </div>
+
                 <div class="item">
-                    <label>À propos (Détails de vos compétences)</label>
+                    <label id="lbl-pinfo">À propos de moi (Compétences & expérience)</label>
                     <textarea id="info" required placeholder="Ex: Expérience de 3 ans avec Photoshop, Illustrator..."></textarea>
                 </div>
-                <button type="submit" class="btn">Enregistrer le profil</button>
+
+                <div class="p-form-acts">
+                    <button type="submit" class="btn">Enregistrer</button>
+                    <button type="button" class="btn alt" onclick="closeProfForm()">Annuler</button>
+                </div>
             </form>
         </div>
+
 
         <!-- Section 5 : Retrait des gains via MonCash -->
 <div id="cash" class="page hidden">
@@ -139,71 +181,80 @@
     </form>
 </div>
 
-        <!-- Section 2 : Mes Gigs (Services & Produits) -->
-        <div id="gigs" class="page hidden">
+        <!-- Section 2 : Mes Gigs (Services numériques uniquement) -->
+         <div id="gigs" class="page hidden">
             <div class="bar">
-                <h2>Gérer mes services et produits</h2>
-                <div class="bar-acts">
-                    <button type="button" id="btn-srv" class="btn plus" onclick="openKind('service')">+ Créer un service</button>
-                    <button type="button" id="btn-prd" class="btn plus alt" onclick="openKind('produit')">+ Publier un produit</button>
+                <h2>Gérer mes services (Gigs)</h2>
+                <button type="button" id="btn-srv" class="btn plus circle" onclick="openKind('service')" title="Créer un service">+</button>
+            </div>
+            <div id="slot-srv"></div>
+            <h3 class="sub-list">Mes services publiés</h3>
+            <div id="list" class="grid"></div>
+        </div>
+
+        <!-- Section 6 : Mes Produits (Produits physiques uniquement) -->
+        <div id="prods" class="page hidden">
+            <div class="bar">
+                <h2>Gérer mes produits physiques</h2>
+                <button type="button" id="btn-prd" class="btn plus circle" onclick="openKind('produit')" title="Publier un produit">+</button>
+            </div>
+            <div id="slot-prd"></div>
+            <h3 class="sub-list">Mes produits publiés</h3>
+            <div id="plist" class="grid"></div>
+        </div>
+
+        <!-- Formulaire unique partagé (déplacé automatiquement dans l'onglet actif) -->
+        <form id="form" class="box add hidden" onsubmit="add(event)">
+            <input type="hidden" id="edit" value="">
+            <input type="hidden" id="kind" value="service">
+
+            <div class="item">
+                <label id="lbl-titl">Nom du service</label>
+                <input type="text" id="titl" required placeholder="Ex: Création de logo moderne">
+            </div>
+
+            <div class="item">
+                <label id="lbl-desc">Description</label>
+                <input type="text" id="desc" required placeholder="Ex: Conception haute qualité sous 48h...">
+            </div>
+
+            <div class="item">
+                <label>Prix (HTG)</label>
+                <input type="number" id="pric" required placeholder="Ex: 5000">
+            </div>
+
+            <div id="prod-box" class="hidden">
+                <div class="item">
+                    <label>Modèle / Marque / État</label>
+                    <input type="text" id="modl" placeholder="Ex: iPhone 13 Pro • Neuf en boîte">
+                </div>
+                <div class="item">
+                    <label>Localisation (Ville / Quartier)</label>
+                    <input type="text" id="loc" placeholder="Ex: Port-au-Prince, Pétion-Ville">
                 </div>
             </div>
 
-            <form id="form" class="box add hidden" onsubmit="add(event)">
-                <input type="hidden" id="edit" value="">
-                <input type="hidden" id="kind" value="service">
+            <div class="item">
+                <label id="lbl-img">Image de couverture (Cover)</label>
+                <input type="file" id="img" accept="image/*">
+            </div>
 
-                <div class="item">
-                    <label id="lbl-titl">Nom du service</label>
-                    <input type="text" id="titl" required placeholder="Ex: Création de logo moderne">
+            <div class="item">
+                <label>Hashtags Catégorie</label>
+                <input type="text" id="tags" required placeholder="Cliquez sur les suggestions ou écrivez...">
+                <div class="tags-hint">
+                    <span class="hint-btn" onclick="pickTag('graphique')">+ graphique</span>
+                    <span class="hint-btn" onclick="pickTag('design')">+ design</span>
+                    <span class="hint-btn" onclick="pickTag('web')">+ web</span>
+                    <span class="hint-btn" onclick="pickTag('code')">+ code</span>
+                    <span class="hint-btn" onclick="pickTag('audio')">+ audio</span>
+                    <span class="hint-btn" onclick="pickTag('texte')">+ texte</span>
+                    <span class="hint-btn" onclick="pickTag('produit')">+ produit</span>
                 </div>
+            </div>
 
-                <div class="item">
-                    <label id="lbl-desc">Description du service</label>
-                    <input type="text" id="desc" required placeholder="Ex: Conception d'un logo unique en haute qualité sous 48h...">
-                </div>
-
-                <div class="item">
-                    <label>Prix (HTG)</label>
-                    <input type="number" id="pric" required placeholder="Ex: 5000">
-                </div>
-
-                <div id="prod-box" class="hidden">
-                    <div class="item">
-                        <label>Modèle / Marque / État</label>
-                        <input type="text" id="modl" placeholder="Ex: iPhone 13 Pro • Neuf en boîte">
-                    </div>
-                    <div class="item">
-                        <label>Localisation (Ville / Quartier)</label>
-                        <input type="text" id="loc" placeholder="Ex: Port-au-Prince, Pétion-Ville">
-                    </div>
-                </div>
-
-                <div class="item">
-                    <label id="lbl-img">Image de couverture du service (Cover)</label>
-                    <input type="file" id="img" accept="image/*">
-                </div>
-
-                <div class="item">
-                    <label>Hashtags Catégorie</label>
-                    <input type="text" id="tags" required placeholder="Cliquez sur les suggestions ou écrivez...">
-                    <div class="tags-hint">
-                        <span class="hint-btn" onclick="pickTag('graphique')">+ graphique</span>
-                        <span class="hint-btn" onclick="pickTag('design')">+ design</span>
-                        <span class="hint-btn" onclick="pickTag('web')">+ web</span>
-                        <span class="hint-btn" onclick="pickTag('code')">+ code</span>
-                        <span class="hint-btn" onclick="pickTag('audio')">+ audio</span>
-                        <span class="hint-btn" onclick="pickTag('texte')">+ texte</span>
-                        <span class="hint-btn" onclick="pickTag('produit')">+ produit</span>
-                    </div>
-                </div>
-
-                <button type="submit" class="btn">Publier</button>
-            </form>
-
-            <h3 class="sub-list">Mes services et produits publiés</h3>
-            <div id="list" class="grid"></div>
-        </div>
+            <button type="submit" class="btn">Publier</button>
+        </form>
 
         <!-- Section 3 : Historique des demandes clients (Traçabilité) -->
         <div id="hist" class="page hidden">
@@ -237,7 +288,7 @@
             const targetPage = document.getElementById(id);
             if (targetPage) targetPage.classList.remove('hidden');
             
-            ['tab1', 'tab2', 'tab3', 'tab4', 'tab5'].forEach(t => {
+            ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'].forEach(t => {
                 const btn = document.getElementById(t);
                 if (btn) btn.classList.remove('act');
             });
@@ -249,6 +300,11 @@
 
             if (id === 'gigs' && document.getElementById('tab2')) {
                 document.getElementById('tab2').classList.add('act');
+                if (typeof loadGigs === 'function') loadGigs();
+            }
+
+            if (id === 'prods' && document.getElementById('tab6')) {
+                document.getElementById('tab6').classList.add('act');
                 if (typeof loadGigs === 'function') loadGigs();
             }
 
@@ -274,22 +330,24 @@
             window.location.href = 'login.html';
         }        
 
-        // Ouvre ou ferme le formulaire selon le bouton cliqué ('service' ou 'produit')
         function openKind(type, keep) {
             const form = document.getElementById('form');
             const bSrv = document.getElementById('btn-srv');
             const bPrd = document.getElementById('btn-prd');
             const cur = document.getElementById('kind').value;
 
-            // Si le formulaire est déjà ouvert sur le même type et qu'on ne modifie pas, on le ferme
-            if (!keep && !form.classList.contains('hidden') && cur === type) {
+             if (!keep && !form.classList.contains('hidden') && cur === type) {
                 form.classList.add('hidden');
                 document.getElementById('edit').value = '';
                 form.reset();
-                bSrv.textContent = '+ Créer un service';
-                bPrd.textContent = '+ Publier un produit';
+                bSrv.textContent = '+';
+                bPrd.textContent = '+';
                 return;
             }
+
+            // Place le formulaire dans l'onglet correspondant
+            const slot = document.getElementById(type === 'produit' ? 'slot-prd' : 'slot-srv');
+            if (slot) slot.appendChild(form);
 
             document.getElementById('kind').value = type;
             form.classList.remove('hidden');
@@ -305,16 +363,16 @@
                 lDesc.textContent = 'Description du produit';
                 lImg.textContent = 'Photo du produit';
                 document.getElementById('titl').placeholder = 'Ex: iPhone 13 Pro 128 Go';
-                bSrv.textContent = '+ Créer un service';
-                bPrd.textContent = '✕ Fermer';
+                bSrv.textContent = '+';
+                bPrd.textContent = '×';
             } else {
                 box.classList.add('hidden');
                 lTitl.textContent = 'Nom du service';
                 lDesc.textContent = 'Description du service';
                 lImg.textContent = 'Image de couverture du service (Cover)';
                 document.getElementById('titl').placeholder = 'Ex: Création de logo moderne';
-                bSrv.textContent = '✕ Fermer';
-                bPrd.textContent = '+ Publier un produit';
+                bSrv.textContent = '×';
+                bPrd.textContent = '+';
             }
 
             if (!keep) {
@@ -377,8 +435,9 @@
         // 5. Affichage des Gigs et Produits depuis Supabase (/api/gigs)
         async function loadGigs() {
             const list = document.getElementById('list');
-            if (!list) return;
-            
+            const plist = document.getElementById('plist');
+            if (!list || !plist) return;
+
             const user = getU();
 
             try {
@@ -390,27 +449,19 @@
                 myGigs = [];
             }
 
-            list.innerHTML = '';
+            const srvs = myGigs.filter(g => (g.kind || 'service') === 'service');
+            const prds = myGigs.filter(g => g.kind === 'produit');
 
-            if (myGigs.length === 0) {
-                list.innerHTML = '<p class="empty full">Vous n\'avez pas encore créé de service ou produit.</p>';
-                return;
-            }
-
-            myGigs.forEach(item => {
+            const makeCard = (item) => {
                 const card = document.createElement('div');
                 card.className = 'card gig';
-                
-                card.onclick = function() {
-                    this.classList.toggle('show');
-                };
+                card.onclick = function() { this.classList.toggle('show'); };
 
-                const imgHtml = item.pic 
+                const imgHtml = item.pic
                     ? `<img src="${item.pic}" class="cover" alt="Cover">`
                     : `<div class="cover empty-img">Aucune image</div>`;
 
                 const isProd = item.kind === 'produit';
-                const tagKind = isProd ? '📦 Produit' : '⚡ Service';
                 const extraHtml = isProd
                     ? `<p class="info"><strong>Modèle :</strong> ${item.modl || 'Standard'} • <strong>📍</strong> ${item.loc || 'Haïti'}</p>`
                     : '';
@@ -421,14 +472,23 @@
                         <button type="button" class="icon del" title="Supprimer" onclick="delGig('${item.id}')">🗑️</button>
                     </div>
                     ${imgHtml}
-                    <span class="id">${tagKind}</span>
                     <h3 class="titl">${item.titl}</h3>
                     <p class="desc">${item.desc || ''}</p>
                     ${extraHtml}
                     <p class="num">${item.pric} HTG</p>
                 `;
-                list.appendChild(card);
-            });
+                return card;
+            };
+
+            list.innerHTML = srvs.length === 0
+                ? '<p class="empty full">Vous n\'avez pas encore créé de service.</p>'
+                : '';
+            srvs.forEach(item => list.appendChild(makeCard(item)));
+
+            plist.innerHTML = prds.length === 0
+                ? '<p class="empty full">Vous n\'avez pas encore publié de produit.</p>'
+                : '';
+            prds.forEach(item => plist.appendChild(makeCard(item)));
         }
 
         // Prépare le formulaire pour modifier un Gig ou Produit
@@ -472,21 +532,93 @@
             }
         }
 
-let myProf = null; // Profil chargé depuis Supabase
+let myProf = null; // Profil ou Boutique chargé depuis Supabase
 
-// Ouvre ou ferme le formulaire de profil (#p-form)
+// Adapte automatiquement les champs selon Freelancer ou Boutique
+function togRole() {
+    const kind = document.getElementById('p-kind').value;
+    const shopBox = document.getElementById('shop-box');
+    const lFile = document.getElementById('lbl-pfile');
+    const lJob = document.getElementById('lbl-pjob');
+    const lBio = document.getElementById('lbl-pbio');
+    const lInfo = document.getElementById('lbl-pinfo');
+
+    if (kind === 'boutique') {
+        shopBox.classList.remove('hidden');
+        lFile.textContent = 'Logo de la boutique';
+        lJob.textContent = 'Type de produits vendus';
+        document.getElementById('job').placeholder = 'Ex: Téléphones, Accessoires & Électronique';
+        lBio.textContent = 'Slogan ou description de la boutique';
+        document.getElementById('bio').placeholder = 'Ex: Produits neufs garantis disponibles à Port-au-Prince...';
+        lInfo.textContent = 'À propos de la boutique (Horaires, conditions de remise)';
+        document.getElementById('info').placeholder = 'Ex: Remise en main propre à Pétion-Ville et Delmas...';
+    } else {
+        shopBox.classList.add('hidden');
+        lFile.textContent = 'Photo de profil';
+        lJob.textContent = 'Type de service (Métier)';
+        document.getElementById('job').placeholder = 'Ex: Graphiste & Designer Web';
+        lBio.textContent = 'Description courte (Bio)';
+        document.getElementById('bio').placeholder = 'Ex: Spécialiste en création d\'identité visuelle...';
+        lInfo.textContent = 'À propos de moi (Compétences & expérience)';
+        document.getElementById('info').placeholder = 'Ex: Expérience de 3 ans avec Photoshop, Illustrator...';
+    }
+}
+
+// Ouvre ou ferme le menu à 3 points (⋮)
+function togMenu(e) {
+    e.stopPropagation();
+    const menu = document.getElementById('p-menu');
+    if (menu) menu.classList.toggle('hidden');
+}
+
+// Ferme le menu 3 points si on clique ailleurs sur la page
+document.addEventListener('click', () => {
+    const menu = document.getElementById('p-menu');
+    if (menu) menu.classList.add('hidden');
+});
+
+// Ouvre le formulaire lors de la toute première création
 function togProf() {
     const form = document.getElementById('p-form');
     const btn = document.getElementById('p-btn');
-    if (!form || !btn) return;
+    if (!form) return;
 
     form.classList.toggle('hidden');
-    if (form.classList.contains('hidden')) {
-        const hasProf = !document.getElementById('p-view').classList.contains('hidden');
-        btn.textContent = hasProf ? '✏️ Modifier votre profil' : '+ Créer votre profil';
-    } else {
-        btn.textContent = '✕ Fermer';
+    if (!form.classList.contains('hidden')) {
+        togRole();
+        if (btn) btn.classList.add('hidden');
+    } else if (!myProf && btn) {
+        btn.classList.remove('hidden');
     }
+}
+
+// Ferme le formulaire et réaffiche la carte (ou le bouton Créer si pas encore de profil)
+function closeProfForm() {
+    document.getElementById('p-form').classList.add('hidden');
+    if (myProf) {
+        document.getElementById('p-view').classList.remove('hidden');
+        document.getElementById('p-btn').classList.add('hidden');
+    } else {
+        document.getElementById('p-btn').classList.remove('hidden');
+    }
+}
+
+// Option 1 du menu ⋮ : Modifier les informations actuelles
+function editProf() {
+    document.getElementById('p-menu').classList.add('hidden');
+    document.getElementById('p-view').classList.add('hidden');
+    document.getElementById('p-form').classList.remove('hidden');
+    togRole();
+}
+
+// Option 2 du menu ⋮ : Passer directement en Boutique ou en Profil Freelancer
+function switchKind() {
+    document.getElementById('p-menu').classList.add('hidden');
+    const cur = document.getElementById('p-kind').value;
+    document.getElementById('p-kind').value = cur === 'boutique' ? 'freelancer' : 'boutique';
+    document.getElementById('p-view').classList.add('hidden');
+    document.getElementById('p-form').classList.remove('hidden');
+    togRole();
 }
 
 // Utilitaire pour récupérer le nom de l'utilisateur connecté
@@ -504,17 +636,20 @@ function getU() {
     return domName ? domName.textContent.trim() : 'Freelancer';
 }
 
-// Sauvegarde le profil directement dans Supabase (/api/prof)
+// Sauvegarde le profil ou la boutique dans Supabase (/api/prof)
 async function saveProf(e) {
     e.preventDefault();
     const user = getU();
 
+    const kind = document.getElementById('p-kind').value;
+    const shop = kind === 'boutique' ? document.getElementById('shop').value.trim() : '';
+    const loc = kind === 'boutique' ? document.getElementById('p-in-loc').value.trim() : '';
     const files = document.getElementById('file').files;
-    const job = document.getElementById('job').value;
-    const bio = document.getElementById('bio').value;
-    const info = document.getElementById('info').value;
+    const job = document.getElementById('job').value.trim();
+    const bio = document.getElementById('bio').value.trim();
+    const info = document.getElementById('info').value.trim();
 
-    const body = { user, job, bio, info, pic: myProf ? myProf.pic : "" };
+    const body = { user, kind, shop, loc, job, bio, info, pic: myProf ? myProf.pic : "" };
 
     const sendData = async () => {
         try {
@@ -550,7 +685,7 @@ async function saveProf(e) {
     }
 }
 
-// Charge le profil directement depuis Supabase (/api/prof)
+// Charge le profil ou la boutique depuis Supabase (/api/prof)
 async function loadProf() {
     const user = getU();
 
@@ -560,35 +695,67 @@ async function loadProf() {
 
         if (res.ok && result.code === 'ok' && result.data && result.data.job) {
             myProf = result.data;
-            document.getElementById('job').value = myProf.job || "";
-            document.getElementById('bio').value = myProf.bio || "";
-            document.getElementById('info').value = myProf.info || "";
+            document.getElementById('p-kind').value = myProf.kind || 'freelancer';
+            document.getElementById('shop').value = myProf.shop || '';
+            document.getElementById('p-in-loc').value = myProf.loc || '';
+            document.getElementById('job').value = myProf.job || '';
+            document.getElementById('bio').value = myProf.bio || '';
+            document.getElementById('info').value = myProf.info || '';
+            togRole();
             renderProf(myProf);
             return;
         }
     } catch (err) {}
 
+    // Aucun profil enregistré : on affiche uniquement le bouton bleu Créer
+    myProf = null;
     document.getElementById('p-view').classList.add('hidden');
-    document.getElementById('p-btn').textContent = '+ Créer votre profil';
+    document.getElementById('p-btn').classList.remove('hidden');
+    document.getElementById('p-btn').textContent = '+ Créer votre profil / boutique';
 }
 
-// Affiche la carte de prévisualisation du profil et passe le bouton en mode "Modifier"
+// Affiche la carte de prévisualisation (masque le bouton bleu Créer)
 function renderProf(d) {
     const user = d.user || getU();
-    document.getElementById('p-name').textContent = user;
+    const isShop = d.kind === 'boutique';
+    const titleName = (isShop && d.shop) ? d.shop : user;
+
+    document.getElementById('p-name').textContent = titleName;
     document.getElementById('p-job').textContent = d.job;
     document.getElementById('p-bio').textContent = d.bio;
     document.getElementById('p-info').textContent = d.info;
+
+    const badge = document.getElementById('p-badge');
+    if (badge) {
+        badge.textContent = isShop ? '🏪 Boutique Vérifiée' : '⚡ Freelancer';
+        badge.className = 'kind-tag ' + (isShop ? 'prod' : 'srv');
+    }
+
+    // Met à jour le libellé du bouton de basculement dans le menu ⋮
+    const swBtn = document.getElementById('p-switch');
+    if (swBtn) {
+        swBtn.textContent = isShop ? '⚡ Passer en Profil Freelancer' : '🏪 Passer en Boutique';
+    }
+
+    const locEl = document.getElementById('p-loc');
+    if (locEl) {
+        if (isShop && d.loc) {
+            locEl.textContent = '📍 ' + d.loc + ' • Vendeur : ' + user;
+            locEl.classList.remove('hidden');
+        } else {
+            locEl.classList.add('hidden');
+        }
+    }
 
     const picBox = document.getElementById('p-pic');
     if (d.pic) {
         picBox.innerHTML = `<img src="${d.pic}" alt="Profil">`;
     } else {
-        picBox.textContent = user.charAt(0).toUpperCase();
+        picBox.textContent = titleName.charAt(0).toUpperCase();
     }
 
+    document.getElementById('p-btn').classList.add('hidden');
     document.getElementById('p-view').classList.remove('hidden');
-    document.getElementById('p-btn').textContent = '✏️ Modifier votre profil';
 }
 
 // Permet d'ajouter intelligemment un hashtag sélectionné dans la case de saisie
@@ -607,14 +774,18 @@ function pickTag(tag) {
 }
 
 
-// 6. Affichage des commandes et des gains calculés par le backend (/api/work + Supabase)
+let isLoadingHist = false;
+
 async function loadHist() {
+    if (isLoadingHist) return;
+    isLoadingHist = true;
+
     const box = document.getElementById('logs');
     const feed = document.getElementById('feed');
-    if (!box) return;
-
-    box.innerHTML = '';
-    if (feed) feed.innerHTML = '';
+    if (!box) {
+        isLoadingHist = false;
+        return;
+    }
 
     const vend = getU();
 
@@ -629,7 +800,6 @@ async function loadHist() {
 
         const { cnt, gain, actv, logs } = result.data;
 
-        // Mise à jour des compteurs de l'Accueil
         const ordBox = document.getElementById('ord');
         const revBox = document.getElementById('rev');
         if (ordBox) ordBox.textContent = cnt;
@@ -637,6 +807,7 @@ async function loadHist() {
 
         // 1. Affichage dans "Commandes récentes" (Accueil)
         if (feed) {
+            feed.innerHTML = '';
             if (actv.length === 0) {
                 feed.innerHTML = '<div class="box empty full">Aucune commande en cours pour le moment.</div>';
             } else {
@@ -646,8 +817,8 @@ async function loadHist() {
                     card.style.cursor = 'pointer';
 
                     const dest = item.kind === 'produit'
-                       ? `vend.html?id=${encodeURIComponent(item.id)}`
-                       : `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
+                        ? `vend.html?id=${encodeURIComponent(item.id)}`
+                        : `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
                     card.onclick = () => window.location.href = dest;
 
                     card.innerHTML = `
@@ -666,7 +837,8 @@ async function loadHist() {
             }
         }
 
-        // 2. Affichage détaillé dans l'onglet Historique (affiché immédiatement sans attendre le chat)
+        // 2. Affichage détaillé dans l'onglet Historique
+        box.innerHTML = '';
         if (logs.length === 0) {
             box.innerHTML = '<div class="box empty full">Aucune activité récente pour le moment.</div>';
         } else {
@@ -722,7 +894,7 @@ async function loadHist() {
                         ? `vend.html?id=${encodeURIComponent(item.id)}`
                         : `work.html?id=${encodeURIComponent(item.id)}&role=vend`;
                     div.onclick = () => window.location.href = dest;
-                    
+
                     div.innerHTML = `
                         <div class="top">
                             <strong>${item.name}</strong>
@@ -736,6 +908,8 @@ async function loadHist() {
         }
     } catch (err) {
         console.error("Erreur de chargement du dashboard", err);
+    } finally {
+        isLoadingHist = false;
     }
 }
 
@@ -769,6 +943,10 @@ async function sendOut(e) {
         const data = await res.json();
 
         if (res.ok && data.code === 'ok') {
+            if (data.url) {
+                window.location.href = data.url;
+                return;
+            }
             alert(data.msg);
             document.getElementById('out-form').reset();
             calcFee();

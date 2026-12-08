@@ -52,6 +52,15 @@
 
             document.getElementById('pric').textContent = pric + ' HTG';
             if (num) document.getElementById('num').value = num;
+
+            if (kind === 'retrait') {
+                const back = document.querySelector('.back');
+                if (back) back.href = 'dashboard.html';
+                const sum = document.querySelector('.sum p');
+                if (sum) sum.innerHTML = 'Opération : <strong>Retrait Gains Pro-Agency</strong>';
+                const btn = document.querySelector('form .btn');
+                if (btn) btn.textContent = 'Confirmer le retrait';
+            }
         };
 
         function validPin(e) {
@@ -60,6 +69,12 @@
 
             if (pin.length !== 4 || isNaN(pin)) {
                 alert('Entrez un code PIN valide à 4 chiffres.');
+                return;
+            }
+
+            if (kind === 'retrait') {
+                alert('API MonCash : Retrait transféré avec succès sur votre compte !');
+                window.location.href = 'dashboard.html';
                 return;
             }
 

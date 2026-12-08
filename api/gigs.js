@@ -57,6 +57,9 @@ export default async function handler(req, res) {
             const userMatch = item.user && item.user.toLowerCase().includes(val);
             const jobMatch = item.job && item.job.toLowerCase().includes(val);
             const tagsMatch = item.tags && item.tags.toLowerCase().includes(val);
+            const modlMatch = item.modl && item.modl.toLowerCase().includes(val);
+            const locMatch = item.loc && item.loc.toLowerCase().includes(val);
+            return titlMatch || userMatch || jobMatch || tagsMatch || modlMatch || locMatch || catMatch;
 
             let catMatch = false;
             if ((val === 'logo' || val === 'flyers' || val === 'design') && item.tags && item.tags.includes('graphique')) {

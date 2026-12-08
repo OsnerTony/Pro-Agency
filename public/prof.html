@@ -1,43 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pro-Agency | Profil Freelancer</title>
+    <title>Pro-Agency | Profil & Boutique</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="p-prof">
 
     <!-- En-tête -->
     <div class="top">
-        <a href="gigs.html" class="logo">← Retour aux services</a>
+        <a href="gigs.html" class="logo">← Retour au catalogue</a>
     </div>
 
     <!-- Conteneur principal de la fiche -->
     <div class="main">
-        <!-- Carte d'identité du Freelancer -->
+        <!-- Carte d'identité du Freelancer ou de la Boutique -->
         <div class="card">
             <div class="head">
                 <div id="avatar"></div>
                 <div>
+                    <span id="role-tag" class="kind-tag srv">⚡ Freelancer</span>
                     <h1 id="name" class="name">Chargement...</h1>
                     <span id="job" class="job">Freelancer</span>
+                    <p id="loc" class="loc hidden"></p>
                 </div>
             </div>
 
             <p id="bio" class="bio"></p>
 
             <div class="box">
-                <h3>À propos</h3>
+                <h3 id="about-lbl">À propos</h3>
                 <p id="info" class="info">Aucune information supplémentaire renseignée.</p>
             </div>
         </div>
 
-        <!-- Services proposés par ce Freelancer -->
-        <h2 class="sub">Services proposés</h2>
+        <!-- Offres proposées par ce Freelancer ou cette Boutique -->
+        <h2 id="sub-title" class="sub">Services proposés</h2>
         <div id="list" class="grid"></div>
     </div>
-
 
     <script>
         window.onload = async function() {
@@ -51,8 +52,8 @@
 
             document.getElementById('name').textContent = user;
 
-            // 1. Récupération des données du profil depuis Supabase (/api/prof)
-            let prof = { job: '', bio: '', info: '', pic: '' };
+            // 1. Récupération des données du profil ou de la boutique depuis Supabase
+            let prof = { kind: 'freelancer', shop: '', loc: '', job: '', bio: '', info: '', pic: '' };
             try {
                 const res = await fetch(`/api/prof?user=${encodeURIComponent(user)}`);
                 const result = await res.json();
@@ -63,18 +64,39 @@
                 console.error("Erreur API profil", err);
             }
 
-            // 2. Injection des informations du profil
-            document.getElementById('job').textContent = prof.job || 'Freelancer Pro-Agency';
-            document.getElementById('bio').textContent = prof.bio || '';
-            document.getElementById('info').textContent = prof.info || 'Ce professionnel n\'a pas encore complété sa présentation.';
+            // 2. Adaptation de l'affichage (Boutique vs Freelancer)
+            const isShop = prof.kind === 'boutique';
+            const displayName = (isShop && prof.shop) ? prof.shop : user;
 
-            // Photo ou initiale
-            const letter = user.charAt(0).toUpperCase();
+            document.getElementById('name').textContent = displayName;
+            document.getElementById('job').textContent = prof.job || (isShop ? 'Boutique Pro-Agency' : 'Freelancer Pro-Agency');
+            document.getElementById('bio').textContent = prof.bio || '';
+            document.getElementById('info').textContent = prof.info || 'Aucune présentation renseignée.';
+
+            const roleTag = document.getElementById('role-tag');
+            if (roleTag) {
+                roleTag.textContent = isShop ? '🏪 Boutique' : '⚡ Freelancer';
+                roleTag.className = 'kind-tag ' + (isShop ? 'prod' : 'srv');
+            }
+
+            const locEl = document.getElementById('loc');
+            if (locEl && isShop && prof.loc) {
+                locEl.textContent = '📍 ' + prof.loc + ' • Vendeur : ' + user;
+                locEl.classList.remove('hidden');
+            }
+
+            if (isShop) {
+                document.getElementById('about-lbl').textContent = 'À propos de la boutique';
+                document.getElementById('sub-title').textContent = 'Produits disponibles en boutique';
+            }
+
+            // Photo / Logo ou initiale
+            const letter = displayName.charAt(0).toUpperCase();
             document.getElementById('avatar').innerHTML = prof.pic
                 ? `<img src="${prof.pic}" class="pic" alt="Logo">`
                 : `<div class="fake">${letter}</div>`;
 
-            // 3. Chargement des Gigs de ce freelancer depuis Supabase
+            // 3. Chargement des services ou produits de ce compte
             await loadUserGigs(user);
         };
 
@@ -86,36 +108,41 @@
                 if (res.ok && result.data) all = result.data;
             } catch (err) {}
 
-            // Filtre uniquement les services de ce freelancer
-            const unique = all.filter(g => g.user === user);
+            const unique = all.filter(g => g.user && g.user.trim().toLowerCase() === user.trim().toLowerCase());
 
             const list = document.getElementById('list');
             list.innerHTML = '';
 
             if (unique.length === 0) {
-                list.innerHTML = '<p class="empty">Aucun service actif pour le moment.</p>';
+                list.innerHTML = '<p class="empty">Aucune offre active pour le moment.</p>';
                 return;
             }
 
             unique.forEach(item => {
+                const isProd = item.kind === 'produit';
+                const metaHtml = isProd
+                    ? `<p class="prod-meta"><strong>Modèle :</strong> ${item.modl || 'Standard'} • <strong>📍</strong> ${item.loc || 'Haïti'}</p>`
+                    : '';
+
+                const payUrl = `pay.html?user=${encodeURIComponent(user)}&titl=${encodeURIComponent(item.titl)}&pric=${encodeURIComponent(item.pric)}&kind=${isProd ? 'produit' : 'service'}`;
+
                 const div = document.createElement('div');
                 div.className = 'item';
                 div.innerHTML = `
                     <div>
                         <h4>${item.titl}</h4>
                         <p>${item.desc || ''}</p>
+                        ${metaHtml}
                     </div>
                     <div class="act">
                         <span class="pric">${item.pric} HTG</span>
-                        <button class="btn" onclick="window.location.href='pay.html?user=${encodeURIComponent(user)}&titl=${encodeURIComponent(item.titl)}&pric=${item.pric}'">Commander</button>
+                        <button type="button" class="btn" onclick="window.location.href='${payUrl}'">${isProd ? 'Acheter' : 'Commander'}</button>
                     </div>
                 `;
                 list.appendChild(div);
             });
         }
-
     </script>
 
-    
 </body>
 </html>
