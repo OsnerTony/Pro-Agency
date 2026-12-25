@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency | Espace Administrateur</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-dash p-adm">
+
+    <!-- Écran de verrouillage Admin -->
+    <div id="lock" class="adm-lock">
+        <form class="box" onsubmit="unlock(event)">
+            <h2>Admin Pro-Agency</h2>
+            <p class="hint">Entrez le mot de passe administrateur pour gérer les paiements MonCash.</p>
+            <div class="item">
+                <label>Mot de passe Admin</label>
+                <input type="password" id="adm-pass" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn">Accéder au panneau</button>
+        </form>
+    </div>
+
+    <!-- Barre latérale -->
+    <div id="app-nav" class="nav hidden">
+        <h2 class="logo">ProA Admin</h2>
+        <div class="menu">
+            <button id="t-pay" class="act" onclick="showTab('pay')">Paiements <span id="b-pay" class="pill">0</span></button>
+            <button id="t-out" onclick="showTab('out')">Retraits <span id="b-out" class="pill">0</span></button>
+            <button id="t-all" onclick="showTab('all')">Toutes les commandes</button>
+            <button class="out" onclick="lockOut()">Verrouiller</button>
+        </div>
+    </div>
+
+    <!-- Contenu Principal -->
+    <div id="app-main" class="main hidden">
+        <div class="head">
+            <h1>Gestion MonCash & Commandes</h1>
+            <button type="button" class="btn btn-sm" onclick="loadAdmin()">🔄 Actualiser</button>
+        </div>
+
+        <!-- Compteurs rapides -->
+        <div class="grid">
+            <div class="card">
+                <h3>À vérifier</h3>
+                <p id="k-wait" class="num">0</p>
+            </div>
+            <div class="card">
+                <h3>Volume encaissé</h3>
+                <p id="k-vol" class="num">0 HTG</p>
+            </div>
+            <div class="card">
+                <h3>Commissions (1.5 %)</h3>
+                <p id="k-fee" class="num">0 HTG</p>
+            </div>
+        </div>
+
+        <!-- Onglet 1 : Paiements clients à vérifier -->
+        <div id="sec-pay" class="adm-sec">
+            <h2 class="sub">Transferts MonCash clients à vérifier</h2>
+            <div id="list-pay" class="adm-list"></div>
+        </div>
+
+        <!-- Onglet 2 : Retraits freelances à envoyer -->
+        <div id="sec-out" class="adm-sec hidden">
+            <h2 class="sub">Retraits freelances à transférer</h2>
+            <div id="list-out" class="adm-list"></div>
+        </div>
+
+        <!-- Onglet 3 : Historique global -->
+        <div id="sec-all" class="adm-sec hidden">
+            <h2 class="sub">Toutes les commandes de la plateforme</h2>
+            <div id="list-all" class="adm-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let passKey = sessionStorage.getItem('adm_pass') || '';
+        let lastWaitCount = -1;
+
+        window.onload = async function() {
+            if (passKey) {
+                await loadAdmin(true);
+            }
+            setInterval(() => {
+                if (passKey) loadAdmin(true);
+            }, 20000);
+        };
+
+        async function unlock(e) {
+            e.preventDefault();
+            passKey = document.getElementById('adm-pass').value.trim();
+            const ok = await loadAdmin(false);
+            if (ok) {
+                sessionStorage.setItem('adm_pass', passKey);
+            } else {
+                passKey = '';
+            }
+        }
+
+        function lockOut() {
+            sessionStorage.removeItem('adm_pass');
+            passKey = '';
+            location.reload();
+        }
+
+        function showTab(name) {
+            ['sec-pay', 'sec-out', 'sec-all'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            ['t-pay', 't-out', 't-all'].forEach(id => document.getElementById(id).classList.remove('act'));
+            document.getElementById('sec-' + name).classList.remove('hidden');
+            document.getElementById('t-' + name).classList.add('act');
+        }
+
+        function beep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.frequency.value = 880;
+                osc.connect(ctx.destination);
+                osc.start();
+                setTimeout(() => osc.stop(), 180);
+            } catch (e) {}
+        }
+
+        async function loadAdmin(silent) {
+            try {
+                const res = await fetch('/api/admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pass: passKey, action: 'load' })
+                });
+                const json = await res.json();
+
+                if (!res.ok || json.code !== 'ok') {
+                    if (!silent) alert(json.msg || 'Accès refusé');
+                    return false;
+                }
+
+                document.getElementById('lock').classList.add('hidden');
+                document.getElementById('app-nav').classList.remove('hidden');
+                document.getElementById('app-main').classList.remove('hidden');
+
+                const { orders, payouts } = json.data;
+                const toVerify = orders.filter(o => o.stat === 'Paiement à vérifier');
+                const outsWait = payouts.filter(p => p.stat !== 'Effectué');
+
+                if (lastWaitCount >= 0 && toVerify.length > lastWaitCount) {
+                    beep();
+                }
+                lastWaitCount = toVerify.length;
+
+                document.getElementById('b-pay').textContent = toVerify.length;
+                document.getElementById('b-out').textContent = outsWait.length;
+                document.getElementById('k-wait').textContent = toVerify.length;
+
+                let vol = 0;
+                orders.forEach(o => {
+                    if (o.stat !== 'Paiement à vérifier' && o.stat !== 'Paiement rejeté') {
+                        vol += parseInt(o.pric || 0);
+                    }
+                });
+                let fees = 0;
+                payouts.forEach(p => { fees += parseInt(p.fee || 0); });
+
+                document.getElementById('k-vol').textContent = vol + ' HTG';
+                document.getElementById('k-fee').textContent = fees + ' HTG';
+
+                renderPays(toVerify);
+                renderOuts(payouts);
+                renderAll(orders);
+                return true;
+            } catch (err) {
+                if (!silent) alert('Erreur de connexion au serveur');
+                return false;
+            }
+        }
+
+        function renderPays(list) {
+            const box = document.getElementById('list-pay');
+            box.innerHTML = list.length === 0
+                ? '<div class="empty">Aucun paiement en attente de vérification.</div>'
+                : '';
+
+            list.forEach(o => {
+                const div = document.createElement('div');
+                div.className = 'card ord adm-card';
+                div.innerHTML = `
+                    <div class="adm-top">
+                        <span class="id">#${o.id} • ${o.kind === 'produit' ? '📦 Produit' : '⚡ Service'}</span>
+                        <span class="num">${o.pric} HTG</span>
+                    </div>
+                    <h3 class="titl">${o.titl}</h3>
+                    <div class="adm-rows">
+                        <p class="info"><strong>MonCash Client :</strong> <span class="adm-val">${o.num}</span></p>
+                        <p class="info"><strong>Nom du client :</strong> <span class="adm-val">${o.name}</span></p>
+                        <p class="info"><strong>Contact :</strong> <span class="adm-val">${o.mail}</span></p>
+                        <p class="info"><strong>ID Transaction SMS :</strong> <span class="adm-val">${o.tx || 'Non renseigné'}</span></p>
+                        <p class="info"><strong>Vendeur / Boutique :</strong> <span class="adm-val">${o.vend}</span></p>
+                    </div>
+                    <div class="adm-foot">
+                        <button type="button" class="btn ok-btn" onclick="act('val_pay', '${o.id}')">✅ Valider le paiement</button>
+                        <button type="button" class="btn no-btn" onclick="act('rej_pay', '${o.id}')">❌ Rejeter</button>
+                    </div>
+                `;
+                box.appendChild(div);
+            });
+        }
+
+        function renderOuts(list) {
+            const box = document.getElementById('list-out');
+            box.innerHTML = list.length === 0
+                ? '<div class="empty">Aucune demande de retrait enregistrée.</div>'
+                : '';
+
+            list.forEach(p => {
+                const done = p.stat === 'Effectué';
+                const div = document.createElement('div');
+                div.className = 'card ord adm-card';
+                div.innerHTML = `
+                    <div class="adm-top">
+                        <span class="id">#${p.id}</span>
+                        <span class="stat ${done ? 'ok' : 'wait'}">${p.stat}</span>
+                    </div>
+                    <h3 class="titl">Professionnel : <span class="adm-val">${p.user}</span></h3>
+                    <div class="adm-rows">
+                        <p class="info"><strong>Numéro MonCash bénéficiaire :</strong> <span class="adm-val">${p.num}</span></p>
+                        <p class="info"><strong>Montant demandé :</strong> <span class="adm-val">${p.pric} HTG</span></p>
+                        <p class="info"><strong>Commission Pro-Agency (1.5 %) :</strong> <span class="fee-red">${p.fee} HTG</span></p>
+                        <p class="info"><strong>Montant NET à transférer :</strong> <strong class="net-ok">${p.net} HTG</strong></p>
+                    </div>
+                    ${done ? '' : `
+                    <div class="adm-foot">
+                        <button type="button" class="btn ok-btn" onclick="act('val_out', '${p.id}')">✅ Marquer comme envoyé</button>
+                    </div>`}
+                `;
+                box.appendChild(div);
+            });
+        }
+        
+        function renderAll(list) {
+            const box = document.getElementById('list-all');
+            box.innerHTML = list.length === 0
+                ? '<div class="empty">Aucune commande enregistrée.</div>'
+                : '';
+
+            list.forEach(o => {
+                const st = o.stat || 'En attente';
+                const css = st === 'Service terminé' ? 'ok' : (st.includes('rejeté') ? 'err' : 'wait');
+                const div = document.createElement('div');
+                div.className = 'card ord';
+                div.innerHTML = `
+                    <div class="row-l">
+                        <span class="id">#${o.id}</span>
+                        <h3 class="titl">${o.titl}</h3>
+                        <p class="info">Client : ${o.name} (${o.num}) → Vendeur : ${o.vend}</p>
+                    </div>
+                    <div class="row-r">
+                        <span class="stat ${css}">${st}</span>
+                        <p class="num">${o.pric} HTG</p>
+                    </div>
+                `;
+                box.appendChild(div);
+            });
+        }
+
+        async function act(action, id) {
+            if (!confirm('Confirmer cette action ?')) return;
+            const res = await fetch('/api/admin', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pass: passKey, action, id })
+            });
+            const json = await res.json();
+            alert(json.msg || 'Terminé');
+            await loadAdmin(true);
+        }
+    </script>
+
+</body>
+</html>

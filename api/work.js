@@ -46,7 +46,7 @@ export default async function handler(req, res) {
                 return res.status(500).json({ code: 'err', msg: 'Erreur chargement dashboard' });
             }
 
-            const list = mine || [];
+            const list = (mine || []).filter(o => o.stat !== 'Paiement à vérifier' && o.stat !== 'Paiement rejeté');
             const actv = list.filter(o => o.stat !== 'Service terminé' && o.stat !== 'Service rejeté');
             const done = list.filter(o => o.stat === 'Service terminé');
 

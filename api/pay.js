@@ -1,11 +1,11 @@
-import { db } from './db.js';
+import { db, sendAlert } from './db.js';
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
         return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });
     }
 
-    const { name, mail, num, pric, titl, user, kind } = req.body;
+    const { name, mail, num, pric, titl, user, kind, tx } = req.body;
 
     const clean = (num || '').replace(/\D/g, '');
     if (clean.length < 8) {
@@ -23,42 +23,7 @@ export default async function handler(req, res) {
 
     const ordId = 'ORD-' + Math.floor(100000 + Math.random() * 900000);
     const isProd = kind === 'produit';
-    // Code secret à 6 chiffres généré uniquement pour les produits physiques
     const pin = isProd ? Math.floor(100000 + Math.random() * 900000).toString() : '';
-    let mcUrl = '';
-
-    if (process.env.MC_ID && process.env.MC_SEC) {
-        try {
-            const auth = Buffer.from(`${process.env.MC_ID}:${process.env.MC_SEC}`).toString('base64');
-
-            const tokRes = await fetch('https://digicelgroup.com', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Basic ${auth}`,
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                },
-                body: 'grant_type=client_credentials&scope=read,write'
-            });
-            const tokData = await tokRes.json();
-
-            const payRes = await fetch('https://digicelgroup.com', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${tokData.access_token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ amount: amount, orderId: ordId })
-            });
-            const payData = await payRes.json();
-
-            mcUrl = `https://digicelgroup.com{payData.payment_token.token}`;
-        } catch (err) {
-            return res.status(500).json({ code: 'err', msg: 'Erreur de communication avec Digicel MonCash' });
-        }
-    } else {
-        // Simulateur local : on passe aussi kind pour rediriger vers ship.html ou work.html
-        mcUrl = `mc.html?id=${encodeURIComponent(ordId)}&pric=${encodeURIComponent(amount)}&num=${encodeURIComponent(clean)}&kind=${isProd ? 'produit' : 'service'}`;
-    }
 
     const item = {
         id: ordId,
@@ -72,7 +37,8 @@ export default async function handler(req, res) {
         gain: amount,
         kind: isProd ? 'produit' : 'service',
         pin: pin,
-        stat: 'En attente'
+        tx: (tx || '').trim(),
+        stat: 'Paiement à vérifier'
     };
 
     const { data, error } = await db
@@ -85,10 +51,30 @@ export default async function handler(req, res) {
         return res.status(500).json({ code: 'err', msg: 'Erreur enregistrement commande : ' + error.message });
     }
 
+    // Notification Gmail instantanée vers l'Admin (Double notification avec le SMS Digicel)
+    const proto = req.headers['x-forwarded-proto'] || 'http';
+    const baseUrl = req.headers.origin || `${proto}://${req.headers.host}`;
+
+    await sendAlert(
+        `🔔 Nouvelle commande MonCash (${amount} HTG) - #${ordId}`,
+        `Nouvelle commande enregistrée sur Pro-Agency !\n\n` +
+        `• Commande : #${ordId} (${isProd ? 'Produit physique' : 'Service numérique'})\n` +
+        `• Offre : ${titl}\n` +
+        `• Montant attendu : ${amount} HTG\n` +
+        `• Numéro MonCash client : ${clean}\n` +
+        `• ID Transaction SMS : ${tx || 'Non renseigné'}\n` +
+        `• Client : ${name} (${mail})\n` +
+        `• Vendeur : ${user}\n\n` +
+        `👉 Ouvrir l'espace Admin pour valider :\n${baseUrl}/admin.html`
+    );
+
+    // Redirection directe vers l'espace de suivi client (work.html ou ship.html)
+    const nextUrl = `${isProd ? 'ship.html' : 'work.html'}?id=${encodeURIComponent(ordId)}`;
+
     return res.status(200).json({
         code: 'ok',
-        msg: 'Redirection vers MonCash...',
-        url: mcUrl,
+        msg: 'Commande enregistrée ! Vérification du transfert MonCash en cours...',
+        url: nextUrl,
         data: data
     });
 }

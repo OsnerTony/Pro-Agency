@@ -1274,6 +1274,41 @@ transition: background 0.2s;
 .p-pay .mc-btn:hover {
 background: #be123c;
 }
+
+.p-pay .mc-step {
+    margin-bottom: 20px;
+    border-left: 4px solid #e11d48;
+}
+
+.p-pay .mc-num-box {
+    background: #fff1f2;
+    border: 1px dashed #fda4af;
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
+}
+
+.p-pay .mc-lbl {
+    display: block;
+    font-size: 12px;
+    color: #9f1239;
+    font-weight: 600;
+}
+
+.p-pay .mc-num {
+    display: block;
+    font-size: 24px;
+    color: #e11d48;
+    letter-spacing: 2px;
+    margin: 4px 0;
+}
+
+.p-pay .mc-sub {
+    display: block;
+    font-size: 13px;
+    color: #475569;
+}
+
 /* ==========================================================================
 7. SIMULATEUR MONCASH ()
 ========================================================================== */
@@ -1857,4 +1892,155 @@ text-align: center;
     .p-work .msg {
         max-width: 88%;
     }
+}
+
+/* 7. Espace Administrateur sur mobile (p-adm) */
+    .p-adm .adm-list {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .p-adm .card.ord.adm-card {
+        padding: 16px;
+    }
+
+    .p-adm .adm-foot {
+        flex-direction: column;
+    }
+
+    .p-adm .adm-foot .btn {
+        width: 100%;
+        padding: 12px;
+        font-size: 14px;
+    }
+
+/* ==========================================================================
+   ESPACE ADMINISTRATEUR (<body class="p-adm">)
+   ========================================================================== */
+.p-adm .adm-lock {
+    position: fixed;
+    inset: 0;
+    background: #f1f5f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 50;
+}
+
+.p-adm .adm-lock .box {
+    background: #ffffff;
+    padding: 32px;
+    border-radius: 12px;
+    border: 1px solid #e2e8f0;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    width: 100%;
+    max-width: 380px;
+}
+
+.p-adm .adm-lock h2 {
+    margin: 0 0 8px 0;
+    color: #0070f3;
+    font-size: 22px;
+}
+
+.p-adm .adm-lock .hint {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0 0 20px 0;
+    line-height: 1.4;
+}
+
+.p-adm .pill {
+    background: #e11d48;
+    color: #ffffff;
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-left: 6px;
+}
+
+/* Cartes verticales style bureau dans Admin */
+.p-adm .adm-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    gap: 18px;
+}
+
+.p-adm .card.ord.adm-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 22px;
+}
+
+.p-adm .adm-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.p-adm .adm-top .id,
+.p-adm .adm-top .stat {
+    margin-bottom: 0;
+}
+
+.p-adm .adm-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    background: #f8fafc;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+}
+
+.p-adm .adm-rows .info {
+    margin: 0;
+    font-size: 13px;
+    color: #334155;
+}
+
+.p-adm .adm-val {
+    color: #0070f3;
+    font-weight: 700;
+}
+
+.p-adm .adm-foot {
+    display: flex;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.p-adm .adm-foot .btn {
+    flex: 1;
+    margin: 0;
+    padding: 10px 14px;
+    font-size: 13px;
+}
+
+.p-adm .ok-btn {
+    background: #16a34a;
+}
+
+.p-adm .ok-btn:hover {
+    background: #15803d;
+}
+
+.p-adm .no-btn {
+    background: #ef4444;
+}
+
+.p-adm .no-btn:hover {
+    background: #dc2626;
+}
+
+.p-adm .btn-sm {
+    width: auto;
+    padding: 8px 14px;
+    font-size: 13px;
+    margin: 0;
 }

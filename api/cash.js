@@ -1,4 +1,4 @@
-import { db } from './db.js';
+import { db, sendAlert } from './db.js';
 
 export default async function handler(req, res) {
     if (req.method !== 'POST') {
@@ -55,7 +55,7 @@ export default async function handler(req, res) {
         });
     }
 
-    // 3. Calcul des frais plateforme (1.5%) et du montant net envoyé
+    // 3. Calcul des frais plateforme (1.5%) et du montant net à envoyer
     const fee = Math.round(amount * 0.015);
     const net = amount - fee;
 
@@ -65,45 +65,7 @@ export default async function handler(req, res) {
 
     const outId = 'OUT-' + Math.floor(100000 + Math.random() * 900000);
 
-    // 4. Transfert MonCash Production
-    if (process.env.MC_ID && process.env.MC_SEC) {
-        try {
-            const auth = Buffer.from(`${process.env.MC_ID}:${process.env.MC_SEC}`).toString('base64');
-
-            const tokRes = await fetch('https://digicelgroup.com', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Basic ${auth}`,
-                    'Content-Type': 'application/x-www-form-urlencoded'
-                },
-                body: 'grant_type=client_credentials&scope=read,write'
-            });
-            const tokData = await tokRes.json();
-
-            const trfRes = await fetch('https://digicelgroup.com', {
-                method: 'POST',
-                headers: {
-                    'Authorization': `Bearer ${tokData.access_token}`,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({
-                    amount: net,
-                    receiver: clean,
-                    desc: `Retrait Pro-Agency #${outId}`,
-                    reference: outId
-                })
-            });
-            const trfData = await trfRes.json();
-
-            if (!trfRes.ok) {
-                return res.status(500).json({ code: 'err', msg: trfData.message || 'Échec du transfert MonCash' });
-            }
-        } catch (err) {
-            return res.status(500).json({ code: 'err', msg: 'Erreur de communication avec Digicel MonCash' });
-        }
-    }
-
-    // 5. Enregistrement du retrait dans Supabase
+    // 4. Enregistrement de la demande en statut "En attente d'envoi"
     const { data: outData, error: outErr } = await db
         .from('payouts')
         .insert([{
@@ -113,7 +75,7 @@ export default async function handler(req, res) {
             pric: amount,
             fee: fee,
             net: net,
-            stat: 'Effectué'
+            stat: 'En attente d\'envoi'
         }])
         .select()
         .single();
@@ -122,14 +84,25 @@ export default async function handler(req, res) {
         return res.status(500).json({ code: 'err', msg: 'Erreur sauvegarde retrait : ' + outErr.message });
     }
 
-    const mcUrl = (!process.env.MC_ID || !process.env.MC_SEC)
-        ? `mc.html?id=${encodeURIComponent(outId)}&pric=${encodeURIComponent(net)}&num=${encodeURIComponent(clean)}&kind=retrait`
-        : '';
+    // 5. Notification Gmail instantanée vers l'Admin
+    const proto = req.headers['x-forwarded-proto'] || 'http';
+    const baseUrl = req.headers.origin || `${proto}://${req.headers.host}`;
+
+    await sendAlert(
+        `💸 Demande de retrait MonCash (${net} HTG) - #${outId}`,
+        `Un professionnel demande un retrait sur Pro-Agency :\n\n` +
+        `• Référence : #${outId}\n` +
+        `• Professionnel : ${user.trim()}\n` +
+        `• Numéro MonCash bénéficiaire : ${clean}\n` +
+        `• Montant brut déduit : ${amount} HTG\n` +
+        `• Commission Pro-Agency (1.5%) : ${fee} HTG\n` +
+        `• Montant NET à transférer : ${net} HTG\n\n` +
+        `👉 Ouvrir l'espace Admin pour confirmer l'envoi :\n${baseUrl}/admin.html`
+    );
 
     return res.status(200).json({
         code: 'ok',
-        msg: `Retrait de ${net} HTG prêt (Frais Pro-Agency 1.5% : ${fee} HTG). Confirmation MonCash...`,
-        url: mcUrl,
+        msg: `Demande de retrait enregistrée ! Vous recevrez ${net} HTG sur le ${clean} sous peu (Frais 1.5% : ${fee} HTG).`,
         solde: dispo - amount,
         data: outData
     });
