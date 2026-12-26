@@ -48,7 +48,7 @@
                         </div>
                         <div class="card">
                             <h3>Avis</h3>
-                            <p class="num">--</p>
+                            <p id="avis" class="num">--</p>
                         </div>
                     </div>
 
@@ -92,7 +92,7 @@
                             <span id="p-badge" class="kind-tag srv">⚡ Freelancer</span>
                         </div>
                         <p id="p-job" class="p-job">Spécialité / Catégorie</p>
-                        <p id="p-star" class="p-star">⭐⭐⭐⭐⭐ (5.0 • Nouveau)</p>
+                        <p id="p-star" class="p-star">★ Nouveau (0 avis)</p>
                         <p id="p-loc" class="p-loc hidden"></p>
                     </div>
                 </div>
@@ -285,6 +285,7 @@
             if (typeof loadGigs === 'function') loadGigs();
             if (typeof loadHist === 'function') loadHist();
             if (typeof loadProf === 'function') loadProf();
+            if (typeof loadRate === 'function') loadRate();
         };
 
         // 2. Gestion de l'affichage des onglets
@@ -965,6 +966,25 @@ async function sendOut(e) {
         alert('Erreur de communication avec le serveur');
     }
 }
+
+async function loadRate() {
+        const user = getU();
+        try {
+            const res = await fetch(`/api/rate?vend=${encodeURIComponent(user)}`);
+            const json = await res.json();
+            if (res.ok && json.code === 'ok') {
+                const avisEl = document.getElementById('avis');
+                const starEl = document.getElementById('p-star');
+                if (json.cnt > 0) {
+                    if (avisEl) avisEl.textContent = `★ ${json.avg} (${json.cnt})`;
+                    if (starEl) starEl.textContent = `★ ${json.avg} / 5 (${json.cnt} avis)`;
+                } else {
+                    if (avisEl) avisEl.textContent = '--';
+                    if (starEl) starEl.textContent = '★ Nouveau (0 avis)';
+                }
+            }
+        } catch (e) {}
+    }
 
     </script>
 

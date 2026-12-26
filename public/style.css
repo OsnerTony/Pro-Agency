@@ -1628,6 +1628,27 @@ text-align: center;
     background: #005bb5;
 }
 
+/* Étoiles de notation client (work.html & ship.html) */
+.p-work .stars-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.p-work .stars-row .star {
+    font-size: 30px;
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: color 0.15s, transform 0.1s;
+    user-select: none;
+}
+
+.p-work .stars-row .star:hover,
+.p-work .stars-row .star.on {
+    color: #f59e0b;
+    transform: scale(1.1);
+}
+
 /* ==========================================================================
    9. ADAPTATION MOBILE RESPONSIVE (Écrans <= 768px)
    ========================================================================== */
@@ -1952,7 +1973,7 @@ text-align: center;
 }
 
 .p-adm .pill {
-    background: #e11d48;
+    background: #16a34a;
     color: #ffffff;
     font-size: 11px;
     padding: 2px 7px;
@@ -1995,6 +2016,8 @@ text-align: center;
     padding: 12px 14px;
     border-radius: 8px;
     border: 1px solid #e2e8f0;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
 .p-adm .adm-rows .info {
@@ -2043,4 +2066,104 @@ text-align: center;
     padding: 8px 14px;
     font-size: 13px;
     margin: 0;
+}
+
+.p-adm .sms-box {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.p-adm .sms-in {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: inherit;
+    resize: vertical;
+    box-sizing: border-box;
+}
+
+.p-adm .sms-in:focus {
+    outline: none;
+    border-color: #0070f3;
+}
+
+.p-adm .sms-res {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    min-height: 16px;
+}
+
+.p-adm .sms-res.ok {
+    color: #16a34a;
+}
+
+.p-adm .sms-res.err {
+    color: #dc2626;
+}
+
+/* Menu 3 points sur les commandes rejetées */
+.p-adm .adm-st-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.p-adm .adm-st-row .stat {
+    margin-bottom: 0;
+}
+
+.p-adm .adm-more {
+    position: relative;
+}
+
+.p-adm .dots-btn {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #475569;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1.2;
+}
+
+.p-adm .dots-btn:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.p-adm .adm-pop {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+    padding: 4px;
+    z-index: 20;
+    min-width: 175px;
+}
+
+.p-adm .pop-item {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #16a34a;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 10px;
+    text-align: left;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.p-adm .pop-item:hover {
+    background: #f0fdf4;
 }

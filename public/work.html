@@ -58,6 +58,25 @@
             <div id="view-need" class="saved-need hidden"></div>
         </div>
 
+        <!-- ZONE AVIS CLIENT (Visible uniquement quand la commande est terminée) -->
+        <div id="rate-box" class="box hidden">
+            <h3>Noter votre expérience</h3>
+            <form id="rate-form" onsubmit="sendRate(event)">
+                <div class="stars-row" id="stars-row">
+                    <span class="star" onclick="pickStar(1)">★</span>
+                    <span class="star" onclick="pickStar(2)">★</span>
+                    <span class="star" onclick="pickStar(3)">★</span>
+                    <span class="star" onclick="pickStar(4)">★</span>
+                    <span class="star" onclick="pickStar(5)">★</span>
+                </div>
+                <div class="item">
+                    <textarea id="rev-in" placeholder="Laissez un commentaire sur la qualité du service ou produit (optionnel)..."></textarea>
+                </div>
+                <button type="submit" class="btn ok-btn">Publier mon avis</button>
+            </form>
+            <div id="rate-done" class="ready hidden"></div>
+        </div>
+
         <!-- ZONE 3 : CHAT EN DIRECT AVEC LE FREELANCER -->
         <div class="box">
             <div class="chat-top">
@@ -78,16 +97,19 @@
 
 
     <script>
-    
         let ordData = null;
         let role = 'client';
+        let clientKey = '';
+        let lastCount = -1;
 
         window.onload = async function() {
             const params = new URLSearchParams(window.location.search);
             const id = params.get('id');
-            role = params.get('role') || 'client';
+            role = params.get('role') === 'vend' ? 'vend' : 'client';
+            clientKey = params.get('k') || '';
 
-            if (!id) {
+            if (!id || (role === 'client' && !clientKey)) {
+                alert('Lien de commande invalide ou réservé au client.');
                 window.location.href = 'gigs.html';
                 return;
             }
@@ -96,14 +118,14 @@
             let chatMsgs = [];
             try {
                 const [ordRes, chatRes] = await Promise.all([
-                    fetch(`/api/work?id=${encodeURIComponent(id)}`),
+                    fetch(`/api/work?id=${encodeURIComponent(id)}&k=${encodeURIComponent(clientKey)}`),
                     fetch(`/api/chat?id=${encodeURIComponent(id)}`)
                 ]);
                 const ordJson = await ordRes.json();
                 const chatJson = await chatRes.json();
 
-                if (!ordRes.ok || !ordJson.data) {
-                    alert(ordJson.msg || 'Commande introuvable.');
+                if (!ordRes.ok || !ordJson.data || (role === 'client' && !ordJson.isClient)) {
+                    alert(ordJson.msg || 'Accès refusé à cette commande.');
                     window.location.href = 'gigs.html';
                     return;
                 }
@@ -174,7 +196,7 @@
                 }
             }
 
-             chatMsgs.forEach(c => renderMsg(c));
+            chatMsgs.forEach(c => renderMsg(c));
             lastCount = chatMsgs.length;
         };
 
@@ -191,6 +213,7 @@
                 badge.classList.add('err');
                 if (acts) acts.classList.add('hidden');
             }
+            checkRateBox();
         }
 
         // 1. Appel à /api/work pour valider ou rejeter le séquestre dans Supabase
@@ -205,7 +228,7 @@
                 const res = await fetch('/api/work', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'stat', id: ordData.id, stat: newStat })
+                    body: JSON.stringify({ type: 'stat', id: ordData.id, stat: newStat, k: clientKey })
                 });
                 const result = await res.json();
 
@@ -213,6 +236,8 @@
                     ordData.stat = result.data.stat;
                     updateStatUI(result.data.stat);
                     alert('Statut mis à jour : ' + result.data.stat);
+                } else {
+                    alert(result.msg || 'Action non autorisée');
                 }
             } catch (err) {
                 alert('Erreur de communication avec le serveur');
@@ -228,7 +253,7 @@
             let fileData = ordData.work;
             if (!fileData) {
                 try {
-                    const fRes = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}&file=1`);
+                    const fRes = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}&k=${encodeURIComponent(clientKey)}`);
                     const fJson = await fRes.json();
                     if (fRes.ok && fJson.data && fJson.data.work) {
                         fileData = fJson.data.work;
@@ -251,7 +276,7 @@
                     const res = await fetch('/api/work', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ type: 'stat', id: ordData.id, stat: 'Service terminé' })
+                        body: JSON.stringify({ type: 'stat', id: ordData.id, stat: 'Service terminé', k: clientKey })
                     });
                     const result = await res.json();
 
@@ -259,7 +284,7 @@
                         ordData.stat = 'Service terminé';
                         updateStatUI('Service terminé');
                     } else {
-                        alert('Erreur lors de la validation du paiement.');
+                        alert(result.msg || 'Erreur lors de la validation du paiement.');
                         return;
                     }
                 } catch (err) {
@@ -277,7 +302,7 @@
             document.body.removeChild(link);
         }
 
-       // 2. Appel à /api/work pour enregistrer les consignes dans Supabase
+        // 2. Appel à /api/work pour enregistrer les consignes dans Supabase
         async function saveNeed(e) {
             e.preventDefault();
             const need = document.getElementById('need').value.trim();
@@ -287,7 +312,7 @@
                 const res = await fetch('/api/work', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'need', id: ordData.id, need: need })
+                    body: JSON.stringify({ type: 'need', id: ordData.id, need: need, k: clientKey })
                 });
                 const result = await res.json();
 
@@ -295,6 +320,8 @@
                     ordData.need = result.data.need;
                     showSavedNeed(result.data.need);
                     await postChat(ordData.name + ' (Consignes)', result.data.need);
+                } else {
+                    alert(result.msg || 'Action non autorisée');
                 }
             } catch (err) {
                 alert('Erreur lors de l\'envoi des consignes');
@@ -308,15 +335,12 @@
             box.innerHTML = `<strong>Consignes envoyées :</strong><p>${text}</p>`;
         }
 
-        let lastCount = -1;
-
         // 3. Charger les messages depuis Supabase sans doublons
         async function loadChat() {
             try {
                 const res = await fetch(`/api/chat?id=${encodeURIComponent(ordData.id)}`);
                 const result = await res.json();
                 if (res.ok && result.msgs) {
-                    // Si de nouveaux messages sont arrivés, on met à jour l'affichage
                     if (result.msgs.length !== lastCount) {
                         const box = document.getElementById('msgs');
                         box.innerHTML = '';
@@ -327,9 +351,9 @@
             } catch (err) {}
         }
 
-       async function refreshAll() {
+        async function refreshAll() {
             await loadChat();
-            const res = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}`);
+            const res = await fetch(`/api/work?id=${encodeURIComponent(ordData.id)}&k=${encodeURIComponent(clientKey)}`);
             const result = await res.json();
             if (res.ok && result.data) {
                 ordData = result.data;
@@ -438,6 +462,60 @@
             };
             read.readAsDataURL(file);
         }
+
+        let pickedStar = 0;
+
+        function pickStar(n) {
+            pickedStar = n;
+            document.querySelectorAll('#stars-row .star').forEach((s, idx) => {
+                s.classList.toggle('on', idx < n);
+            });
+        }
+
+        function checkRateBox() {
+            const box = document.getElementById('rate-box');
+            if (!box || !ordData) return;
+            // Sur work.html, seul le client note
+            if (typeof role !== 'undefined' && role === 'vend') return;
+
+            if (ordData.stat === 'Service terminé') {
+                box.classList.remove('hidden');
+                if (ordData.rate) {
+                    document.getElementById('rate-form').classList.add('hidden');
+                    const done = document.getElementById('rate-done');
+                    done.classList.remove('hidden');
+                    done.innerHTML = `<p><strong>Votre note : ${'⭐'.repeat(ordData.rate)} (${ordData.rate}/5)</strong></p>${ordData.rev ? `<p>${ordData.rev}</p>` : ''}`;
+                }
+            }
+        }
+
+        async function sendRate(e) {
+            e.preventDefault();
+            if (!pickedStar) {
+                alert('Cliquez sur une étoile (1 à 5) pour noter.');
+                return;
+            }
+            const rev = document.getElementById('rev-in').value.trim();
+            try {
+                const res = await fetch('/api/rate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: ordData.id, k: clientKey, rate: pickedStar, rev })
+                });
+                const json = await res.json();
+                if (res.ok && json.code === 'ok') {
+                    ordData.rate = pickedStar;
+                    ordData.rev = rev;
+                    checkRateBox();
+                    alert(json.msg);
+                } else {
+                    alert(json.msg || 'Impossible d\'enregistrer l\'avis');
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            }
+        }
+
     </script>
 
 </body>

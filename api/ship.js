@@ -1,17 +1,19 @@
-import { db } from './db.js';
+import { db, makeKey } from './db.js';
 
 export default async function handler(req, res) {
-    // GET : Lire la commande produit (?id=ORD-...&role=client|vend)
+    // GET : Lire la commande produit (?id=ORD-...&k=...)
     if (req.method === 'GET') {
-        const { id, role } = req.query;
+        const { id, k } = req.query;
         if (!id) {
             return res.status(400).json({ code: 'err', msg: 'ID commande manquant' });
         }
 
-        // SÉCURITÉ : Si c'est le vendeur, on exclut strictement la colonne "pin"
-        const cols = role === 'vend'
-            ? 'id, user, vend, titl, name, mail, num, pric, gain, stat, need, kind, created_at'
-            : 'id, user, vend, titl, name, mail, num, pric, gain, stat, need, kind, pin, created_at';
+        // Vérifie si le visiteur possède la clé secrète du client
+        const isClient = Boolean(k && k === makeKey(id));
+
+        const cols = isClient
+            ? 'id, user, vend, titl, name, mail, num, pric, gain, stat, need, kind, pin, rate, rev, created_at'
+            : 'id, user, vend, titl, name, mail, num, pric, gain, stat, need, kind, created_at';
 
         const { data, error } = await db
             .from('orders')
@@ -25,20 +27,24 @@ export default async function handler(req, res) {
 
         return res.status(200).json({
             code: 'ok',
+            isClient,
             data: data || null
         });
     }
 
     // POST : Consignes de livraison (Client) ou Validation par Code PIN (Vendeur)
     if (req.method === 'POST') {
-        const { type, id, need, pin } = req.body;
+        const { type, id, need, pin, k } = req.body;
 
         if (!id || !type) {
             return res.status(400).json({ code: 'err', msg: 'Données manquantes' });
         }
 
-        // 1. Le client indique son adresse ou point de rendez-vous
+        // 1. Seul le client avec sa clé secrète peut enregistrer le lieu de livraison
         if (type === 'need') {
+            if (!k || k !== makeKey(id)) {
+                return res.status(403).json({ code: 'err', msg: 'Accès refusé : lien client invalide' });
+            }
             if (!need) return res.status(400).json({ code: 'err', msg: 'Adresse ou point de rencontre vide' });
 
             const { data, error } = await db

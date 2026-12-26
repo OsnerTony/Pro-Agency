@@ -122,6 +122,57 @@
             } catch (e) {}
         }
 
+        function fmtTime(iso) {
+            if (!iso) return 'Non disponible';
+            return new Date(iso).toLocaleString('fr-FR', {
+                timeZone: 'America/Port-au-Prince',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            }).replace(',', ' à');
+        }
+
+        // Vérification instantanée du SMS MonCash collé par l'admin
+        function checkSms(el, pric, num, name) {
+            const out = el.nextElementSibling;
+            const raw = el.value.trim();
+            if (!raw) {
+                out.textContent = '';
+                out.className = 'sms-res';
+                return;
+            }
+
+            // 1. Vérifier le montant (gère 1500, 1 500, 1,500.00 HTG)
+            const cleanText = raw.toLowerCase().replace(/,/g, '').replace(/\s+/g, '');
+            const pricOk = cleanText.includes(String(pric));
+
+            // 2. Vérifier le numéro MonCash exact (8 chiffres isolés ou précédés de 509, sans confondre avec un ID de 10+ chiffres)
+            const cleanNum = String(num).replace(/\D/g, '').slice(-8);
+            const numRegex = new RegExp(`(?<!\\d)(?:\\+?509[\\s-]?)?${cleanNum}(?!\\d)`);
+            const numOk = cleanNum.length === 8 && numRegex.test(raw);
+
+            // 3. Vérifier si au moins un mot du nom du client (3 lettres+) est dans le SMS
+            const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const smsNorm = norm(raw);
+            const parts = norm(name).split(/\s+/).filter(w => w.length >= 3);
+            const nameOk = parts.length === 0 || parts.some(w => smsNorm.includes(w));
+
+            const errs = [];
+            if (!pricOk) errs.push('montant');
+            if (!numOk) errs.push('numéro');
+            if (!nameOk) errs.push('nom');
+
+            if (errs.length === 0) {
+                out.textContent = '✅ Informations correctes';
+                out.className = 'sms-res ok';
+            } else {
+                out.textContent = '❌ Informations incorrectes (' + errs.join(', ') + ' non trouvé)';
+                out.className = 'sms-res err';
+            }
+        }
+
         async function loadAdmin(silent) {
             try {
                 const res = await fetch('/api/admin', {
@@ -175,6 +226,30 @@
             }
         }
 
+        let holdTimer = null;
+
+        function startHold(card) {
+            cancelHold();
+            holdTimer = setTimeout(() => {
+                revealRej(card);
+            }, 700); // 0.7 seconde d'appui maintenu
+        }
+
+        function cancelHold() {
+            if (holdTimer) {
+                clearTimeout(holdTimer);
+                holdTimer = null;
+            }
+        }
+
+        function revealRej(card) {
+            const btn = card.querySelector('.no-btn');
+            if (btn && btn.classList.contains('hidden')) {
+                btn.classList.remove('hidden');
+                if (navigator.vibrate) navigator.vibrate(40);
+            }
+        }
+
         function renderPays(list) {
             const box = document.getElementById('list-pay');
             box.innerHTML = list.length === 0
@@ -184,6 +259,24 @@
             list.forEach(o => {
                 const div = document.createElement('div');
                 div.className = 'card ord adm-card';
+                const safeName = (o.name || '').replace(/'/g, "\\'");
+
+                // Gestion de l'appui long (tactile + souris) et clic droit pour révéler Rejeter
+                div.addEventListener('touchstart', (e) => {
+                    if (!['TEXTAREA', 'BUTTON'].includes(e.target.tagName)) startHold(div);
+                }, { passive: true });
+                div.addEventListener('touchend', cancelHold);
+                div.addEventListener('touchmove', cancelHold);
+                div.addEventListener('mousedown', (e) => {
+                    if (e.button === 0 && !['TEXTAREA', 'BUTTON'].includes(e.target.tagName)) startHold(div);
+                });
+                div.addEventListener('mouseup', cancelHold);
+                div.addEventListener('mouseleave', cancelHold);
+                div.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    revealRej(div);
+                });
+
                 div.innerHTML = `
                     <div class="adm-top">
                         <span class="id">#${o.id} • ${o.kind === 'produit' ? '📦 Produit' : '⚡ Service'}</span>
@@ -196,10 +289,15 @@
                         <p class="info"><strong>Contact :</strong> <span class="adm-val">${o.mail}</span></p>
                         <p class="info"><strong>ID Transaction SMS :</strong> <span class="adm-val">${o.tx || 'Non renseigné'}</span></p>
                         <p class="info"><strong>Vendeur / Boutique :</strong> <span class="adm-val">${o.vend}</span></p>
+                        <p class="info"><strong>Heure de soumission :</strong> <span class="adm-val">${fmtTime(o.created_at)}</span></p>
+                    </div>
+                    <div class="sms-box">
+                        <textarea class="sms-in" rows="2" placeholder="Collez ici le SMS MonCash Digicel pour vérifier..." oninput="checkSms(this, ${o.pric}, '${o.num}', '${safeName}')"></textarea>
+                        <p class="sms-res"></p>
                     </div>
                     <div class="adm-foot">
-                        <button type="button" class="btn ok-btn" onclick="act('val_pay', '${o.id}')">✅ Valider le paiement</button>
-                        <button type="button" class="btn no-btn" onclick="act('rej_pay', '${o.id}')">❌ Rejeter</button>
+                        <button type="button" class="btn ok-btn" onclick="act('val_pay', '${o.id}')"> Valider le paiement</button>
+                        <button type="button" class="btn no-btn hidden" onclick="act('rej_pay', '${o.id}')"> Rejeter</button>
                     </div>
                 `;
                 box.appendChild(div);
@@ -230,13 +328,20 @@
                     </div>
                     ${done ? '' : `
                     <div class="adm-foot">
-                        <button type="button" class="btn ok-btn" onclick="act('val_out', '${p.id}')">✅ Marquer comme envoyé</button>
+                        <button type="button" class="btn ok-btn" onclick="act('val_out', '${p.id}')"> Marquer comme envoyé</button>
                     </div>`}
                 `;
                 box.appendChild(div);
             });
         }
         
+        function toggleMenu(btn) {
+            const pop = btn.nextElementSibling;
+            const wasHidden = pop.classList.contains('hidden');
+            document.querySelectorAll('.adm-pop').forEach(el => el.classList.add('hidden'));
+            if (wasHidden) pop.classList.remove('hidden');
+        }
+
         function renderAll(list) {
             const box = document.getElementById('list-all');
             box.innerHTML = list.length === 0
@@ -245,7 +350,8 @@
 
             list.forEach(o => {
                 const st = o.stat || 'En attente';
-                const css = st === 'Service terminé' ? 'ok' : (st.includes('rejeté') ? 'err' : 'wait');
+                const isRej = st.includes('rejeté');
+                const css = st === 'Service terminé' ? 'ok' : (isRej ? 'err' : 'wait');
                 const div = document.createElement('div');
                 div.className = 'card ord';
                 div.innerHTML = `
@@ -255,7 +361,16 @@
                         <p class="info">Client : ${o.name} (${o.num}) → Vendeur : ${o.vend}</p>
                     </div>
                     <div class="row-r">
-                        <span class="stat ${css}">${st}</span>
+                        <div class="adm-st-row">
+                            <span class="stat ${css}">${st}</span>
+                            ${isRej ? `
+                            <div class="adm-more">
+                                <button type="button" class="dots-btn" onclick="toggleMenu(this)" title="Options">•••</button>
+                                <div class="adm-pop hidden">
+                                    <button type="button" class="pop-item" onclick="act('val_pay', '${o.id}')"> Valider le paiement</button>
+                                </div>
+                            </div>` : ''}
+                        </div>
                         <p class="num">${o.pric} HTG</p>
                     </div>
                 `;
@@ -264,7 +379,14 @@
         }
 
         async function act(action, id) {
-            if (!confirm('Confirmer cette action ?')) return;
+            const msgs = {
+                val_pay: 'Êtes-vous sûr de vouloir VALIDER ce paiement MonCash ?\n\nLa commande sera immédiatement débloquée pour le vendeur et le client.',
+                rej_pay: '⚠️ Êtes-vous sûr de vouloir REJETER ce paiement ?\n\nLa commande sera bloquée (vous pourrez toujours la rattraper dans "Toutes les commandes").',
+                val_out: 'Confirmez-vous avoir déjà envoyé le transfert MonCash au professionnel ?'
+            };
+
+            if (!confirm(msgs[action] || 'Êtes-vous sûr de vouloir confirmer cette action ?')) return;
+
             const res = await fetch('/api/admin', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

@@ -44,6 +44,25 @@
             <div id="view-need" class="saved-need hidden"></div>
         </div>
 
+        <!-- ZONE AVIS CLIENT (Visible uniquement quand la commande est terminée) -->
+        <div id="rate-box" class="box hidden">
+            <h3>Noter votre expérience</h3>
+            <form id="rate-form" onsubmit="sendRate(event)">
+                <div class="stars-row" id="stars-row">
+                    <span class="star" onclick="pickStar(1)">★</span>
+                    <span class="star" onclick="pickStar(2)">★</span>
+                    <span class="star" onclick="pickStar(3)">★</span>
+                    <span class="star" onclick="pickStar(4)">★</span>
+                    <span class="star" onclick="pickStar(5)">★</span>
+                </div>
+                <div class="item">
+                    <textarea id="rev-in" placeholder="Laissez un commentaire sur la qualité du service ou produit (optionnel)..."></textarea>
+                </div>
+                <button type="submit" class="btn ok-btn">Publier mon avis</button>
+            </form>
+            <div id="rate-done" class="ready hidden"></div>
+        </div>
+
         <!-- ZONE 3 : CHAT DIRECT AVEC LE VENDEUR -->
         <div class="box">
             <div class="chat-top">
@@ -62,13 +81,16 @@
 
     <script>
         let ordData = null;
+        let clientKey = '';
         let lastCount = -1;
 
         window.onload = async function() {
             const params = new URLSearchParams(window.location.search);
             const id = params.get('id');
+            clientKey = params.get('k') || '';
 
-            if (!id) {
+            if (!id || !clientKey) {
+                alert('Accès réservé au client.');
                 window.location.href = 'gigs.html';
                 return;
             }
@@ -76,14 +98,14 @@
             let chatMsgs = [];
             try {
                 const [ordRes, chatRes] = await Promise.all([
-                    fetch(`/api/ship?id=${encodeURIComponent(id)}&role=client`),
+                    fetch(`/api/ship?id=${encodeURIComponent(id)}&k=${encodeURIComponent(clientKey)}`),
                     fetch(`/api/chat?id=${encodeURIComponent(id)}`)
                 ]);
                 const ordJson = await ordRes.json();
                 const chatJson = await chatRes.json();
 
-                if (!ordRes.ok || !ordJson.data) {
-                    alert(ordJson.msg || 'Commande introuvable.');
+                if (!ordRes.ok || !ordJson.data || !ordJson.isClient) {
+                    alert(ordJson.msg || 'Lien client invalide ou non autorisé.');
                     window.location.href = 'gigs.html';
                     return;
                 }
@@ -121,6 +143,7 @@
             badge.className = 'stat';
             if (st === 'Service terminé') badge.classList.add('ok');
             if (st === 'Service rejeté') badge.classList.add('err');
+            checkRateBox();
         }
 
         async function saveNeed(e) {
@@ -132,7 +155,7 @@
                 const res = await fetch('/api/ship', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'need', id: ordData.id, need })
+                    body: JSON.stringify({ type: 'need', id: ordData.id, need, k: clientKey })
                 });
                 const result = await res.json();
 
@@ -140,6 +163,8 @@
                     ordData.need = result.data.need;
                     showSavedNeed(result.data.need);
                     await postChat(ordData.name + ' (Livraison)', result.data.need);
+                } else {
+                    alert(result.msg || 'Action non autorisée');
                 }
             } catch (err) {
                 alert('Erreur lors de l\'envoi');
@@ -168,7 +193,7 @@
 
         async function refreshAll() {
             await loadChat();
-            const res = await fetch(`/api/ship?id=${encodeURIComponent(ordData.id)}&role=client`);
+            const res = await fetch(`/api/ship?id=${encodeURIComponent(ordData.id)}&k=${encodeURIComponent(clientKey)}`);
             const result = await res.json();
             if (res.ok && result.data) {
                 ordData = result.data;
@@ -214,6 +239,60 @@
             box.appendChild(div);
             box.scrollTop = box.scrollHeight;
         }
+
+        let pickedStar = 0;
+
+        function pickStar(n) {
+            pickedStar = n;
+            document.querySelectorAll('#stars-row .star').forEach((s, idx) => {
+                s.classList.toggle('on', idx < n);
+            });
+        }
+
+        function checkRateBox() {
+            const box = document.getElementById('rate-box');
+            if (!box || !ordData) return;
+            // Sur work.html, seul le client note
+            if (typeof role !== 'undefined' && role === 'vend') return;
+
+            if (ordData.stat === 'Service terminé') {
+                box.classList.remove('hidden');
+                if (ordData.rate) {
+                    document.getElementById('rate-form').classList.add('hidden');
+                    const done = document.getElementById('rate-done');
+                    done.classList.remove('hidden');
+                    done.innerHTML = `<p><strong>Votre note : ${'⭐'.repeat(ordData.rate)} (${ordData.rate}/5)</strong></p>${ordData.rev ? `<p>${ordData.rev}</p>` : ''}`;
+                }
+            }
+        }
+
+        async function sendRate(e) {
+            e.preventDefault();
+            if (!pickedStar) {
+                alert('Cliquez sur une étoile (1 à 5) pour noter.');
+                return;
+            }
+            const rev = document.getElementById('rev-in').value.trim();
+            try {
+                const res = await fetch('/api/rate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: ordData.id, k: clientKey, rate: pickedStar, rev })
+                });
+                const json = await res.json();
+                if (res.ok && json.code === 'ok') {
+                    ordData.rate = pickedStar;
+                    ordData.rev = rev;
+                    checkRateBox();
+                    alert(json.msg);
+                } else {
+                    alert(json.msg || 'Impossible d\'enregistrer l\'avis');
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            }
+        }
+
     </script>
 
 </body>
