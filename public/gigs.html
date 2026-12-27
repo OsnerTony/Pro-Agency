@@ -65,12 +65,31 @@
             document.getElementById('f-prd').classList.toggle('act', curKind === 'produit');
         }
 
-        async function findGigs() {
+        let seekTimer = null;
+
+        function findGigs() {
+            clearTimeout(seekTimer);
             const val = document.getElementById('seek').value;
-            await fetchFromApi(val);
+            showLoader();
+            seekTimer = setTimeout(() => {
+                fetchFromApi(val);
+            }, 300);
+        }
+
+        function showLoader() {
+            const list = document.getElementById('list');
+            if (list) {
+                list.innerHTML = `
+                    <div class="loader-box">
+                        <div class="spinner"></div>
+                        <p>Chargement des offres...</p>
+                    </div>
+                `;
+            }
         }
 
         async function fetchFromApi(searchQuery) {
+            showLoader();
             try {
                 const res = await fetch(`/api/gigs?search=${encodeURIComponent(searchQuery)}`);
                 const result = await res.json();
@@ -78,9 +97,12 @@
                 if (result.code === 'ok' && result.data) {
                     allItems = result.data;
                     await renderFiltered();
+                } else {
+                    document.getElementById('list').innerHTML = '<p class="empty">Impossible de charger les offres.</p>';
                 }
             } catch (err) {
                 console.error("Erreur API", err);
+                document.getElementById('list').innerHTML = '<p class="empty">Erreur de connexion au serveur.</p>';
             }
         }
 
@@ -128,6 +150,12 @@
                     ? `<span class="kind-tag prod">📦 Produit physique</span>`
                     : `<span class="kind-tag srv">⚡ Service numérique</span>`;
 
+                // Affichage de la note étoilée du vendeur (ou "Nouveau" s'il n'a pas encore d'avis)
+                const hasRate = item.cnt && item.cnt > 0;
+                const rateHtml = hasRate
+                    ? `<p class="gig-rate"><span class="star-on">★</span> <strong>${item.avg}</strong> <span class="rate-cnt">(${item.cnt} avis)</span>${item.avg >= 4.5 ? ' <span class="top-tag">Top</span>' : ''}</p>`
+                    : `<p class="gig-rate new">★ Nouveau</p>`;
+
                 const metaHtml = isProd
                     ? `<p class="prod-meta"><strong>Modèle :</strong> ${item.modl || 'Standard'} • <strong>📍</strong> ${item.loc || 'Haïti'}</p>`
                     : '';
@@ -140,6 +168,7 @@
                         ${avatar}
                         <div>
                             <h3 class="name">${item.user}</h3>
+                            ${rateHtml}
                         </div>
                         ${badgeHtml}
                     </div>

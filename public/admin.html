@@ -27,7 +27,10 @@
         <div class="menu">
             <button id="t-pay" class="act" onclick="showTab('pay')">Paiements <span id="b-pay" class="pill">0</span></button>
             <button id="t-out" onclick="showTab('out')">Retraits <span id="b-out" class="pill">0</span></button>
-            <button id="t-all" onclick="showTab('all')">Toutes les commandes</button>
+            <button id="t-rej" onclick="showTab('rej')">Paiements rejetés <span id="b-rej" class="pill rej-pill">0</span></button>
+            <button id="t-top" onclick="showTab('top')">Classement Top</button>
+            <button id="t-help" onclick="showTab('help')">Support client <span id="b-help" class="pill">0</span></button>
+            <button id="t-all" onclick="showTab('all')">Commandes actives</button>
             <button class="out" onclick="lockOut()">Verrouiller</button>
         </div>
     </div>
@@ -67,9 +70,27 @@
             <div id="list-out" class="adm-list"></div>
         </div>
 
-        <!-- Onglet 3 : Historique global -->
+        <!-- Onglet 3 : Paiements rejetés -->
+        <div id="sec-rej" class="adm-sec hidden">
+            <h2 class="sub">Paiements rejetés (rattrapables via •••)</h2>
+            <div id="list-rej" class="adm-list"></div>
+        </div>
+
+        <!-- Onglet 4 : Classement Top Notes & Commandes -->
+        <div id="sec-top" class="adm-sec hidden">
+            <h2 class="sub">🏆 Top Professionnels & Boutiques (Notes & Ventes)</h2>
+            <div id="list-top-vend" class="adm-list" style="margin-bottom: 24px;"></div>
+        </div>
+
+        <!-- Onglet 5 : Support Client -->
+        <div id="sec-help" class="adm-sec hidden">
+            <h2 class="sub">Messages & Problèmes des clients</h2>
+            <div id="list-help" class="adm-list"></div>
+        </div>
+
+        <!-- Onglet 6 : Historique des commandes actives / terminées -->
         <div id="sec-all" class="adm-sec hidden">
-            <h2 class="sub">Toutes les commandes de la plateforme</h2>
+            <h2 class="sub">Toutes les commandes validées</h2>
             <div id="list-all" class="adm-list"></div>
         </div>
     </div>
@@ -77,6 +98,7 @@
     <script>
         let passKey = sessionStorage.getItem('adm_pass') || '';
         let lastWaitCount = -1;
+        let holdTimer = null;
 
         window.onload = async function() {
             if (passKey) {
@@ -105,8 +127,8 @@
         }
 
         function showTab(name) {
-            ['sec-pay', 'sec-out', 'sec-all'].forEach(id => document.getElementById(id).classList.add('hidden'));
-            ['t-pay', 't-out', 't-all'].forEach(id => document.getElementById(id).classList.remove('act'));
+            ['sec-pay', 'sec-out', 'sec-rej', 'sec-top', 'sec-help', 'sec-all'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            ['t-pay', 't-out', 't-rej', 't-top', 't-help', 't-all'].forEach(id => document.getElementById(id).classList.remove('act'));
             document.getElementById('sec-' + name).classList.remove('hidden');
             document.getElementById('t-' + name).classList.add('act');
         }
@@ -134,7 +156,6 @@
             }).replace(',', ' à');
         }
 
-        // Vérification instantanée du SMS MonCash collé par l'admin
         function checkSms(el, pric, num, name) {
             const out = el.nextElementSibling;
             const raw = el.value.trim();
@@ -144,16 +165,13 @@
                 return;
             }
 
-            // 1. Vérifier le montant (gère 1500, 1 500, 1,500.00 HTG)
             const cleanText = raw.toLowerCase().replace(/,/g, '').replace(/\s+/g, '');
             const pricOk = cleanText.includes(String(pric));
 
-            // 2. Vérifier le numéro MonCash exact (8 chiffres isolés ou précédés de 509, sans confondre avec un ID de 10+ chiffres)
             const cleanNum = String(num).replace(/\D/g, '').slice(-8);
             const numRegex = new RegExp(`(?<!\\d)(?:\\+?509[\\s-]?)?${cleanNum}(?!\\d)`);
             const numOk = cleanNum.length === 8 && numRegex.test(raw);
 
-            // 3. Vérifier si au moins un mot du nom du client (3 lettres+) est dans le SMS
             const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
             const smsNorm = norm(raw);
             const parts = norm(name).split(/\s+/).filter(w => w.length >= 3);
@@ -171,6 +189,35 @@
                 out.textContent = '❌ Informations incorrectes (' + errs.join(', ') + ' non trouvé)';
                 out.className = 'sms-res err';
             }
+        }
+
+        function startHold(card) {
+            cancelHold();
+            holdTimer = setTimeout(() => {
+                revealRej(card);
+            }, 700);
+        }
+
+        function cancelHold() {
+            if (holdTimer) {
+                clearTimeout(holdTimer);
+                holdTimer = null;
+            }
+        }
+
+        function revealRej(card) {
+            const btn = card.querySelector('.no-btn');
+            if (btn && btn.classList.contains('hidden')) {
+                btn.classList.remove('hidden');
+                if (navigator.vibrate) navigator.vibrate(40);
+            }
+        }
+
+        function toggleMenu(btn) {
+            const pop = btn.nextElementSibling;
+            const wasHidden = pop.classList.contains('hidden');
+            document.querySelectorAll('.adm-pop').forEach(el => el.classList.add('hidden'));
+            if (wasHidden) pop.classList.remove('hidden');
         }
 
         async function loadAdmin(silent) {
@@ -191,9 +238,12 @@
                 document.getElementById('app-nav').classList.remove('hidden');
                 document.getElementById('app-main').classList.remove('hidden');
 
-                const { orders, payouts } = json.data;
+                const { orders, payouts, supports } = json.data;
                 const toVerify = orders.filter(o => o.stat === 'Paiement à vérifier');
+                const rejected = orders.filter(o => (o.stat || '').includes('rejeté'));
+                const validOrders = orders.filter(o => o.stat !== 'Paiement à vérifier' && !(o.stat || '').includes('rejeté'));
                 const outsWait = payouts.filter(p => p.stat !== 'Effectué');
+                const newHelps = (supports || []).filter(s => s.stat !== 'Résolu');
 
                 if (lastWaitCount >= 0 && toVerify.length > lastWaitCount) {
                     beep();
@@ -202,14 +252,12 @@
 
                 document.getElementById('b-pay').textContent = toVerify.length;
                 document.getElementById('b-out').textContent = outsWait.length;
+                document.getElementById('b-rej').textContent = rejected.length;
+                document.getElementById('b-help').textContent = newHelps.length;
                 document.getElementById('k-wait').textContent = toVerify.length;
 
                 let vol = 0;
-                orders.forEach(o => {
-                    if (o.stat !== 'Paiement à vérifier' && o.stat !== 'Paiement rejeté') {
-                        vol += parseInt(o.pric || 0);
-                    }
-                });
+                validOrders.forEach(o => { vol += parseInt(o.pric || 0); });
                 let fees = 0;
                 payouts.forEach(p => { fees += parseInt(p.fee || 0); });
 
@@ -218,35 +266,14 @@
 
                 renderPays(toVerify);
                 renderOuts(payouts);
-                renderAll(orders);
+                renderRej(rejected);
+                renderTop(validOrders);
+                renderHelp(supports || []);
+                renderAll(validOrders);
                 return true;
             } catch (err) {
                 if (!silent) alert('Erreur de connexion au serveur');
                 return false;
-            }
-        }
-
-        let holdTimer = null;
-
-        function startHold(card) {
-            cancelHold();
-            holdTimer = setTimeout(() => {
-                revealRej(card);
-            }, 700); // 0.7 seconde d'appui maintenu
-        }
-
-        function cancelHold() {
-            if (holdTimer) {
-                clearTimeout(holdTimer);
-                holdTimer = null;
-            }
-        }
-
-        function revealRej(card) {
-            const btn = card.querySelector('.no-btn');
-            if (btn && btn.classList.contains('hidden')) {
-                btn.classList.remove('hidden');
-                if (navigator.vibrate) navigator.vibrate(40);
             }
         }
 
@@ -261,7 +288,6 @@
                 div.className = 'card ord adm-card';
                 const safeName = (o.name || '').replace(/'/g, "\\'");
 
-                // Gestion de l'appui long (tactile + souris) et clic droit pour révéler Rejeter
                 div.addEventListener('touchstart', (e) => {
                     if (!['TEXTAREA', 'BUTTON'].includes(e.target.tagName)) startHold(div);
                 }, { passive: true });
@@ -296,8 +322,8 @@
                         <p class="sms-res"></p>
                     </div>
                     <div class="adm-foot">
-                        <button type="button" class="btn ok-btn" onclick="act('val_pay', '${o.id}')"> Valider le paiement</button>
-                        <button type="button" class="btn no-btn hidden" onclick="act('rej_pay', '${o.id}')"> Rejeter</button>
+                        <button type="button" class="btn ok-btn" onclick="act('val_pay', '${o.id}')">✅ Valider le paiement</button>
+                        <button type="button" class="btn no-btn hidden" onclick="act('rej_pay', '${o.id}')">❌ Rejeter</button>
                     </div>
                 `;
                 box.appendChild(div);
@@ -328,30 +354,124 @@
                     </div>
                     ${done ? '' : `
                     <div class="adm-foot">
-                        <button type="button" class="btn ok-btn" onclick="act('val_out', '${p.id}')"> Marquer comme envoyé</button>
+                        <button type="button" class="btn ok-btn" onclick="act('val_out', '${p.id}')">✅ Marquer comme envoyé</button>
+                    </div>`}
+                `;
+                box.appendChild(div);
+            });
+        }
+
+        function renderRej(list) {
+            const box = document.getElementById('list-rej');
+            box.innerHTML = list.length === 0
+                ? '<div class="empty">Aucun paiement rejeté.</div>'
+                : '';
+
+            list.forEach(o => {
+                const div = document.createElement('div');
+                div.className = 'card ord';
+                div.innerHTML = `
+                    <div class="row-l">
+                        <span class="id">#${o.id} • ${fmtTime(o.created_at)}</span>
+                        <h3 class="titl">${o.titl}</h3>
+                        <p class="info">Client : ${o.name} (${o.num}) → Vendeur : ${o.vend}</p>
+                    </div>
+                    <div class="row-r">
+                        <div class="adm-st-row">
+                            <span class="stat err">${o.stat}</span>
+                            <div class="adm-more">
+                                <button type="button" class="dots-btn" onclick="toggleMenu(this)" title="Options">•••</button>
+                                <div class="adm-pop hidden">
+                                    <button type="button" class="pop-item" onclick="act('val_pay', '${o.id}')">✅ Valider le paiement</button>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="num">${o.pric} HTG</p>
+                    </div>
+                `;
+                box.appendChild(div);
+            });
+        }
+
+        function renderTop(validOrders) {
+            const vendMap = {};
+
+            validOrders.forEach(o => {
+                const vName = (o.vend || 'Inconnu').trim();
+                const vKey = vName.toLowerCase();
+                if (!vendMap[vKey]) vendMap[vKey] = { name: vName, cnt: 0, vol: 0, rateSum: 0, rateCnt: 0 };
+                vendMap[vKey].cnt += 1;
+                vendMap[vKey].vol += parseInt(o.pric || 0);
+                if (o.rate) {
+                    vendMap[vKey].rateSum += parseInt(o.rate);
+                    vendMap[vKey].rateCnt += 1;
+                }
+            });
+
+            const topVends = Object.values(vendMap).map(v => ({
+                ...v,
+                avg: v.rateCnt > 0 ? Number((v.rateSum / v.rateCnt).toFixed(1)) : 0
+            })).sort((a, b) => (b.avg - a.avg) || (b.cnt - a.cnt) || (b.vol - a.vol));
+
+            const vBox = document.getElementById('list-top-vend');
+            vBox.innerHTML = topVends.length === 0 ? '<div class="empty">Aucune donnée disponible.</div>' : '';
+            topVends.forEach((v, idx) => {
+                const div = document.createElement('div');
+                div.className = 'card ord';
+                const noteTxt = v.rateCnt > 0 ? `★ ${v.avg}/5 (${v.rateCnt} avis)` : 'Aucun avis';
+                div.innerHTML = `
+                    <div class="row-l">
+                        <span class="id">#${idx + 1} • ${noteTxt}</span>
+                        <h3 class="titl">${v.name}</h3>
+                        <p class="info">${v.cnt} commande(s) reçue(s)</p>
+                    </div>
+                    <div class="row-r">
+                        <span class="stat ok">${v.vol} HTG</span>
+                    </div>
+                `;
+                vBox.appendChild(div);
+            });
+        }
+
+        function renderHelp(list) {
+            const box = document.getElementById('list-help');
+            box.innerHTML = list.length === 0
+                ? '<div class="empty">Aucun message au support client.</div>'
+                : '';
+
+            list.forEach(s => {
+                const done = s.stat === 'Résolu';
+                const div = document.createElement('div');
+                div.className = 'card ord adm-card';
+                div.innerHTML = `
+                    <div class="adm-top">
+                        <span class="id">#SUP-${s.id} • ${fmtTime(s.created_at)}</span>
+                        <span class="stat ${done ? 'ok' : 'wait'}">${s.stat}</span>
+                    </div>
+                    <h3 class="titl">${s.name}</h3>
+                    <div class="adm-rows">
+                        <p class="info"><strong>Contact :</strong> <span class="adm-val">${s.contact}</span></p>
+                        <p class="info"><strong>Commande :</strong> <span class="adm-val">${s.ord_id || 'Non précisée'}</span></p>
+                        <p class="info" style="margin-top:6px;"><strong>Message :</strong><br>${s.msg}</p>
+                    </div>
+                    ${done ? '' : `
+                    <div class="adm-foot">
+                        <button type="button" class="btn ok-btn" onclick="act('val_help', ${s.id})">✅ Marquer comme résolu</button>
                     </div>`}
                 `;
                 box.appendChild(div);
             });
         }
         
-        function toggleMenu(btn) {
-            const pop = btn.nextElementSibling;
-            const wasHidden = pop.classList.contains('hidden');
-            document.querySelectorAll('.adm-pop').forEach(el => el.classList.add('hidden'));
-            if (wasHidden) pop.classList.remove('hidden');
-        }
-
         function renderAll(list) {
             const box = document.getElementById('list-all');
             box.innerHTML = list.length === 0
-                ? '<div class="empty">Aucune commande enregistrée.</div>'
+                ? '<div class="empty">Aucune commande active ou terminée.</div>'
                 : '';
 
             list.forEach(o => {
                 const st = o.stat || 'En attente';
-                const isRej = st.includes('rejeté');
-                const css = st === 'Service terminé' ? 'ok' : (isRej ? 'err' : 'wait');
+                const css = st === 'Service terminé' ? 'ok' : 'wait';
                 const div = document.createElement('div');
                 div.className = 'card ord';
                 div.innerHTML = `
@@ -361,16 +481,7 @@
                         <p class="info">Client : ${o.name} (${o.num}) → Vendeur : ${o.vend}</p>
                     </div>
                     <div class="row-r">
-                        <div class="adm-st-row">
-                            <span class="stat ${css}">${st}</span>
-                            ${isRej ? `
-                            <div class="adm-more">
-                                <button type="button" class="dots-btn" onclick="toggleMenu(this)" title="Options">•••</button>
-                                <div class="adm-pop hidden">
-                                    <button type="button" class="pop-item" onclick="act('val_pay', '${o.id}')"> Valider le paiement</button>
-                                </div>
-                            </div>` : ''}
-                        </div>
+                        <span class="stat ${css}">${st}</span>
                         <p class="num">${o.pric} HTG</p>
                     </div>
                 `;
@@ -381,8 +492,9 @@
         async function act(action, id) {
             const msgs = {
                 val_pay: 'Êtes-vous sûr de vouloir VALIDER ce paiement MonCash ?\n\nLa commande sera immédiatement débloquée pour le vendeur et le client.',
-                rej_pay: '⚠️ Êtes-vous sûr de vouloir REJETER ce paiement ?\n\nLa commande sera bloquée (vous pourrez toujours la rattraper dans "Toutes les commandes").',
-                val_out: 'Confirmez-vous avoir déjà envoyé le transfert MonCash au professionnel ?'
+                rej_pay: '⚠️ Êtes-vous sûr de vouloir REJETER ce paiement ?\n\nLa commande sera déplacée dans "Paiements rejetés".',
+                val_out: 'Confirmez-vous avoir déjà envoyé le transfert MonCash au professionnel ?',
+                val_help: 'Marquer ce message de support client comme résolu ?'
             };
 
             if (!confirm(msgs[action] || 'Êtes-vous sûr de vouloir confirmer cette action ?')) return;

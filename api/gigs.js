@@ -35,31 +35,56 @@ export default async function handler(req, res) {
         return res.status(201).json({ code: 'ok', msg: 'Service ajouté dans Supabase !', data });
     }
 
-    // GET : Moteur de recherche et affichage des services
+    // GET : Moteur de recherche, calcul des notes et tri par note décroissante
     if (req.method === 'GET') {
         const val = req.query.search ? req.query.search.toLowerCase().trim() : '';
 
-        const { data: list, error } = await db
-            .from('gigs')
-            .select('*')
-            .order('created_at', { ascending: false });
+        const [{ data: list, error }, { data: ratedOrders }] = await Promise.all([
+            db.from('gigs').select('*').order('created_at', { ascending: false }),
+            db.from('orders').select('vend, rate').not('rate', 'is', null)
+        ]);
 
         if (error) {
             return res.status(500).json({ code: 'err', msg: 'Erreur lecture services' });
         }
 
+        // Calcul de la moyenne et du nombre d'avis par vendeur
+        const stats = {};
+        (ratedOrders || []).forEach(o => {
+            const key = (o.vend || '').trim().toLowerCase();
+            if (!key) return;
+            if (!stats[key]) stats[key] = { sum: 0, cnt: 0 };
+            stats[key].sum += parseInt(o.rate || 0);
+            stats[key].cnt += 1;
+        });
+
+        // Ajout de avg et cnt à chaque annonce
+        const enriched = (list || []).map(item => {
+            const key = (item.user || '').trim().toLowerCase();
+            const st = stats[key];
+            const cnt = st ? st.cnt : 0;
+            const avg = cnt > 0 ? Number((st.sum / cnt).toFixed(1)) : 0;
+            return { ...item, avg, cnt };
+        });
+
+        // Tri décroissant : meilleure note -> plus d'avis -> plus récent
+        enriched.sort((a, b) => {
+            if (b.avg !== a.avg) return b.avg - a.avg;
+            if (b.cnt !== a.cnt) return b.cnt - a.cnt;
+            return new Date(b.created_at) - new Date(a.created_at);
+        });
+
         if (!val) {
-            return res.status(200).json({ code: 'ok', data: list || [] });
+            return res.status(200).json({ code: 'ok', data: enriched });
         }
 
-        const filt = (list || []).filter(item => {
+        const filt = enriched.filter(item => {
             const titlMatch = item.titl && item.titl.toLowerCase().includes(val);
             const userMatch = item.user && item.user.toLowerCase().includes(val);
             const jobMatch = item.job && item.job.toLowerCase().includes(val);
             const tagsMatch = item.tags && item.tags.toLowerCase().includes(val);
             const modlMatch = item.modl && item.modl.toLowerCase().includes(val);
             const locMatch = item.loc && item.loc.toLowerCase().includes(val);
-            return titlMatch || userMatch || jobMatch || tagsMatch || modlMatch || locMatch || catMatch;
 
             let catMatch = false;
             if ((val === 'logo' || val === 'flyers' || val === 'design') && item.tags && item.tags.includes('graphique')) {
@@ -69,7 +94,7 @@ export default async function handler(req, res) {
                 catMatch = true;
             }
 
-            return titlMatch || userMatch || jobMatch || tagsMatch || catMatch;
+            return titlMatch || userMatch || jobMatch || tagsMatch || modlMatch || locMatch || catMatch;
         });
 
         return res.status(200).json({ code: 'ok', data: filt });

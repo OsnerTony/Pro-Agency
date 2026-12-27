@@ -18,6 +18,7 @@
             <button id="tab6" onclick="view('prods')">Mes Produits</button>
             <button id="tab3" onclick="view('hist')">Historique</button>
             <button type="button" id="tab5" class="tab" onclick="view('cash')">Retrait</button>
+            <button type="button" id="tab7" class="tab" onclick="view('help')">Support</button>
             <button class="out" onclick="exit()">Quitter</button>
         </div>
     </div>
@@ -57,15 +58,26 @@
                     <div id="feed" class="grid"></div>
                 </div>
 
-                <!-- Colonne de droite : Messages en attente -->
-                <div class="side">
-                    <h3>Messages en attente</h3>
+                <!-- Colonne de droite : Messages en attente (Fenêtre ouvrable) -->
+                <div id="msg-side" class="side hidden">
+                    <div class="side-top">
+                        <h3>Messages en attente</h3>
+                        <button type="button" class="side-close" onclick="togChat()" title="Fermer">×</button>
+                    </div>
                     <div id="msgs" class="msgs">
                         <p class="empty">Aucun message en attente.</p>
                     </div>
                 </div>
             </div>
-        </div> 
+
+            <!-- Bouton flottant minimaliste Messages + Point vert -->
+            <button type="button" id="chat-fab" class="chat-fab" onclick="togChat()" title="Messages en attente">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span id="msg-dot" class="msg-dot hidden"></span>
+            </button>
+        </div>
               
         <!-- Section 4 : Gestion du Profil Freelancer ou Boutique -->
         <div id="prof" class="page hidden">
@@ -268,7 +280,30 @@
             <p>Toutes les actions et demandes des clients (nom, email, suivi) s'afficheront ici de manière sécurisée pour assurer la traçabilité.</p>
             
             <!-- Conteneur dynamique des transactions -->
-            <div id="logs" class="grid" style="margin-top: 20px;"></div>
+            <div id="logs" class="grid" style="margin-top: 20px;">                
+            </div>
+        </div>
+
+        <!-- Section 7 : Contacter le Support Pro-Agency -->
+        <div id="help" class="page hidden">
+            <div class="bar">
+                <h2>Support & Assistance Pro-Agency</h2>
+            </div>
+            <form id="dash-help" class="box add" onsubmit="sendDashHelp(event)">
+                <div class="item">
+                    <label>Votre contact (WhatsApp ou Email)</label>
+                    <input type="text" id="dh-contact" required placeholder="Ex: 37123456 ou email@gmail.com">
+                </div>
+                <div class="item">
+                    <label>Numéro de commande ou retrait concerné (Optionnel)</label>
+                    <input type="text" id="dh-ord" placeholder="Ex: ORD-123456 ou OUT-654321">
+                </div>
+                <div class="item">
+                    <label>Votre message</label>
+                    <textarea id="dh-msg" required placeholder="Décrivez votre problème ou question..."></textarea>
+                </div>
+                <button type="submit" class="btn">Envoyer au support</button>
+            </form>
         </div>
 
 
@@ -295,7 +330,7 @@
             const targetPage = document.getElementById(id);
             if (targetPage) targetPage.classList.remove('hidden');
             
-            ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6'].forEach(t => {
+            ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tab6', 'tab7'].forEach(t => {
                 const btn = document.getElementById(t);
                 if (btn) btn.classList.remove('act');
             });
@@ -328,6 +363,10 @@
                 document.getElementById('tab5').classList.add('act');
                 const revTxt = document.getElementById('rev').textContent;
                 document.getElementById('solde').textContent = revTxt;
+            }
+
+            if (id === 'help' && document.getElementById('tab7')) {
+                document.getElementById('tab7').classList.add('act');
             }
         }
 
@@ -985,6 +1024,59 @@ async function loadRate() {
             }
         } catch (e) {}
     }
+
+    async function sendDashHelp(e) {
+            e.preventDefault();
+            const user = getU();
+            const contact = document.getElementById('dh-contact').value.trim();
+            const ord_id = document.getElementById('dh-ord').value.trim();
+            const msg = document.getElementById('dh-msg').value.trim();
+
+            try {
+                const res = await fetch('/api/admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'help',
+                        name: `${user} (Pro)`,
+                        contact,
+                        ord_id,
+                        msg
+                    })
+                });
+                const json = await res.json();
+                alert(json.msg || 'Message envoyé !');
+                if (res.ok && json.code === 'ok') {
+                    document.getElementById('dash-help').reset();
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            }
+        }
+
+        function togChat() {
+            const box = document.getElementById('msg-side');
+            if (!box) return;
+            box.classList.toggle('hidden');
+        }
+
+        // Allume automatiquement le point vert sur l'icône message s'il y a des messages en attente
+        function syncMsgDot() {
+            const box = document.getElementById('msgs');
+            const dot = document.getElementById('msg-dot');
+            if (!box || !dot) return;
+            const hasMsgs = box.children.length > 0 && !box.querySelector('.empty');
+            dot.classList.toggle('hidden', !hasMsgs);
+        }
+
+        // Surveille automatiquement les mises à jour de #msgs
+        document.addEventListener('DOMContentLoaded', () => {
+            const box = document.getElementById('msgs');
+            if (box) {
+                new MutationObserver(syncMsgDot).observe(box, { childList: true });
+                syncMsgDot();
+            }
+        });
 
     </script>
 

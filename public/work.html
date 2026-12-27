@@ -92,6 +92,25 @@
             </form>
         </div>
 
+        <!-- ZONE SUPPORT CLIENT -->
+        <div class="box help-box">
+            <div class="chat-top">
+                <h3>Besoin d'aide avec cette commande ?</h3>
+                <button type="button" class="btn alt btn-sm" onclick="document.getElementById('help-form').classList.toggle('hidden')"> Contacter le support</button>
+            </div>
+            <form id="help-form" class="hidden" style="margin-top:12px;" onsubmit="sendHelp(event)">
+                <div class="item">
+                    <label>Votre contact (WhatsApp ou Email)</label>
+                    <input type="text" id="help-contact" required placeholder="Ex: 37123456 ou email@gmail.com">
+                </div>
+                <div class="item">
+                    <label>Décrivez votre problème</label>
+                    <textarea id="help-msg" required placeholder="Expliquez le souci rencontré avec cette commande..."></textarea>
+                </div>
+                <button type="submit" class="btn">Envoyer au support Pro-Agency</button>
+            </form>
+        </div>
+
     </div>
 
 
@@ -510,6 +529,40 @@
                     alert(json.msg);
                 } else {
                     alert(json.msg || 'Impossible d\'enregistrer l\'avis');
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            }
+        }
+
+        async function sendHelp(e) {
+            e.preventDefault();
+            const contact = document.getElementById('help-contact').value.trim();
+            const msg = document.getElementById('help-msg').value.trim();
+            if (!contact || !msg) return;
+
+            const isVend = typeof role !== 'undefined' && role === 'vend';
+            const senderName = ordData
+                ? (isVend ? `${ordData.vend} (Vendeur)` : `${ordData.name} (Client)`)
+                : 'Utilisateur';
+
+            try {
+                const res = await fetch('/api/admin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'help',
+                        name: senderName,
+                        contact: contact,
+                        ord_id: ordData ? ordData.id : '',
+                        msg: msg
+                    })
+                });
+                const json = await res.json();
+                alert(json.msg || 'Message envoyé !');
+                if (res.ok && json.code === 'ok') {
+                    document.getElementById('help-form').reset();
+                    document.getElementById('help-form').classList.add('hidden');
                 }
             } catch (err) {
                 alert('Erreur de connexion au serveur');

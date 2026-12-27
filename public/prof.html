@@ -23,6 +23,7 @@
                     <span id="role-tag" class="kind-tag srv">⚡ Freelancer</span>
                     <h1 id="name" class="name">Chargement...</h1>
                     <span id="job" class="job">Freelancer</span>
+                    <p id="p-rate" class="p-rate">★ Nouveau (0 avis)</p>
                     <p id="loc" class="loc hidden"></p>
                 </div>
             </div>
@@ -38,6 +39,10 @@
         <!-- Offres proposées par ce Freelancer ou cette Boutique -->
         <h2 id="sub-title" class="sub">Services proposés</h2>
         <div id="list" class="grid"></div>
+
+        <!-- Avis et commentaires vérifiés des clients -->
+        <h2 id="rev-title" class="sub">Avis clients (0)</h2>
+        <div id="rev-list" class="rev-list"></div>
     </div>
 
     <script>
@@ -96,8 +101,11 @@
                 ? `<img src="${prof.pic}" class="pic" alt="Logo">`
                 : `<div class="fake">${letter}</div>`;
 
-            // 3. Chargement des services ou produits de ce compte
-            await loadUserGigs(user);
+            // 3. Chargement en parallèle des offres et des avis clients
+            await Promise.all([
+                loadUserGigs(user),
+                loadUserRates(user)
+            ]);
         };
 
         async function loadUserGigs(user) {
@@ -120,6 +128,10 @@
 
             unique.forEach(item => {
                 const isProd = item.kind === 'produit';
+                const imgHtml = item.pic
+                    ? `<img src="${item.pic}" class="sq-img" alt="${item.titl}">`
+                    : `<div class="sq-img sq-empty">${isProd ? '📦' : '⚡'}</div>`;
+
                 const metaHtml = isProd
                     ? `<p class="prod-meta"><strong>Modèle :</strong> ${item.modl || 'Standard'} • <strong>📍</strong> ${item.loc || 'Haïti'}</p>`
                     : '';
@@ -127,20 +139,62 @@
                 const payUrl = `pay.html?user=${encodeURIComponent(user)}&titl=${encodeURIComponent(item.titl)}&pric=${encodeURIComponent(item.pric)}&kind=${isProd ? 'produit' : 'service'}`;
 
                 const div = document.createElement('div');
-                div.className = 'item';
+                div.className = 'item sq-card';
                 div.innerHTML = `
-                    <div>
+                    ${imgHtml}
+                    <div class="sq-body">
                         <h4>${item.titl}</h4>
-                        <p>${item.desc || ''}</p>
+                        <p class="sq-desc">${item.desc || ''}</p>
                         ${metaHtml}
                     </div>
-                    <div class="act">
+                    <div class="act sq-foot">
                         <span class="pric">${item.pric} HTG</span>
                         <button type="button" class="btn" onclick="window.location.href='${payUrl}'">${isProd ? 'Acheter' : 'Commander'}</button>
                     </div>
                 `;
                 list.appendChild(div);
             });
+        }
+
+        async function loadUserRates(user) {
+            const list = document.getElementById('rev-list');
+            const title = document.getElementById('rev-title');
+            const badge = document.getElementById('p-rate');
+
+            try {
+                const res = await fetch(`/api/rate?vend=${encodeURIComponent(user)}`);
+                const json = await res.json();
+
+                if (res.ok && json.code === 'ok' && json.cnt > 0) {
+                    if (badge) badge.innerHTML = `<span class="star-on">★</span> <strong>${json.avg}</strong> / 5 (${json.cnt} avis)`;
+                    if (title) title.textContent = `Avis clients (${json.cnt})`;
+
+                    list.innerHTML = '';
+                    json.list.forEach(r => {
+                        const d = new Date(r.created_at).toLocaleDateString('fr-FR', {
+                            timeZone: 'America/Port-au-Prince',
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric'
+                        });
+                        const div = document.createElement('div');
+                        div.className = 'rev-card';
+                        div.innerHTML = `
+                            <div class="rev-top">
+                                <strong>${r.name || 'Client vérifié'}</strong>
+                                <span class="rev-stars">${'★'.repeat(r.rate)}<span class="star-off">${'★'.repeat(5 - r.rate)}</span></span>
+                            </div>
+                            <p class="rev-serv">Offre : ${r.titl}</p>
+                            ${r.rev ? `<p class="rev-txt">« ${r.rev} »</p>` : ''}
+                            <span class="rev-date">Achat vérifié • ${d}</span>
+                        `;
+                        list.appendChild(div);
+                    });
+                    return;
+                }
+            } catch (e) {}
+
+            if (list) list.innerHTML = '<p class="empty">Aucun avis client pour le moment.</p>';
         }
     </script>
 
