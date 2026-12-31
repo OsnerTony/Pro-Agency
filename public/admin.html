@@ -90,7 +90,10 @@
 
         <!-- Onglet 6 : Historique des commandes actives / terminées -->
         <div id="sec-all" class="adm-sec hidden">
-            <h2 class="sub">Toutes les commandes validées</h2>
+            <div class="bar">
+                <h2 class="sub">Toutes les commandes validées</h2>
+                <input type="text" id="all-seek" class="adm-seek" placeholder="Rechercher par ID (ex: ORD-799517), client ou vendeur..." oninput="filterAll()">
+            </div>
             <div id="list-all" class="adm-list"></div>
         </div>
     </div>
@@ -99,6 +102,7 @@
         let passKey = sessionStorage.getItem('adm_pass') || '';
         let lastWaitCount = -1;
         let holdTimer = null;
+        let allValidOrders = [];
 
         window.onload = async function() {
             if (passKey) {
@@ -242,7 +246,7 @@
                 const toVerify = orders.filter(o => o.stat === 'Paiement à vérifier');
                 const rejected = orders.filter(o => (o.stat || '').includes('rejeté'));
                 const validOrders = orders.filter(o => o.stat !== 'Paiement à vérifier' && !(o.stat || '').includes('rejeté'));
-                const outsWait = payouts.filter(p => p.stat !== 'Effectué');
+                allValidOrders = validOrders;                const outsWait = payouts.filter(p => p.stat !== 'Effectué');
                 const newHelps = (supports || []).filter(s => s.stat !== 'Résolu');
 
                 if (lastWaitCount >= 0 && toVerify.length > lastWaitCount) {
@@ -269,7 +273,7 @@
                 renderRej(rejected);
                 renderTop(validOrders);
                 renderHelp(supports || []);
-                renderAll(validOrders);
+                filterAll();
                 return true;
             } catch (err) {
                 if (!silent) alert('Erreur de connexion au serveur');
@@ -463,27 +467,47 @@
             });
         }
         
+        function filterAll() {
+            const q = (document.getElementById('all-seek').value || '').trim().toLowerCase();
+            if (!q) {
+                renderAll(allValidOrders);
+                return;
+            }
+            const filtered = allValidOrders.filter(o =>
+                (o.id || '').toLowerCase().includes(q) ||
+                (o.name || '').toLowerCase().includes(q) ||
+                (o.vend || '').toLowerCase().includes(q) ||
+                (o.titl || '').toLowerCase().includes(q)
+            );
+            renderAll(filtered);
+        }
+
         function renderAll(list) {
             const box = document.getElementById('list-all');
             box.innerHTML = list.length === 0
-                ? '<div class="empty">Aucune commande active ou terminée.</div>'
+                ? '<div class="empty">Aucune commande trouvée.</div>'
                 : '';
 
             list.forEach(o => {
                 const st = o.stat || 'En attente';
-                const css = st === 'Service terminé' ? 'ok' : 'wait';
+                const done = st === 'Service terminé';
                 const div = document.createElement('div');
-                div.className = 'card ord';
+                div.className = 'card ord adm-card';
                 div.innerHTML = `
-                    <div class="row-l">
-                        <span class="id">#${o.id}</span>
-                        <h3 class="titl">${o.titl}</h3>
-                        <p class="info">Client : ${o.name} (${o.num}) → Vendeur : ${o.vend}</p>
+                    <div class="adm-top">
+                        <span class="id">#${o.id} • ${o.kind === 'produit' ? '📦 Produit' : '⚡ Service'} • ${fmtTime(o.created_at)}</span>
+                        <span class="stat ${done ? 'ok' : 'wait'}">${st}</span>
                     </div>
-                    <div class="row-r">
-                        <span class="stat ${css}">${st}</span>
-                        <p class="num">${o.pric} HTG</p>
+                    <h3 class="titl">${o.titl} (${o.pric} HTG)</h3>
+                    <div class="adm-rows">
+                        <p class="info"><strong>Client :</strong> <span class="adm-val">${o.name} (${o.num} • ${o.mail})</span></p>
+                        <p class="info"><strong>Vendeur / Boutique :</strong> <span class="adm-val">${o.vend}</span></p>
                     </div>
+                    ${done ? '' : `
+                    <div class="adm-foot sm-acts">
+                        <button type="button" class="btn ok-btn" onclick="act('force_done', '${o.id}')"> Forcer la fin</button>
+                        <button type="button" class="btn no-btn" onclick="act('cancel_ord', '${o.id}')">↩ Annuler</button>
+                    </div>`}
                 `;
                 box.appendChild(div);
             });
@@ -494,8 +518,12 @@
                 val_pay: 'Êtes-vous sûr de vouloir VALIDER ce paiement MonCash ?\n\nLa commande sera immédiatement débloquée pour le vendeur et le client.',
                 rej_pay: '⚠️ Êtes-vous sûr de vouloir REJETER ce paiement ?\n\nLa commande sera déplacée dans "Paiements rejetés".',
                 val_out: 'Confirmez-vous avoir déjà envoyé le transfert MonCash au professionnel ?',
-                val_help: 'Marquer ce message de support client comme résolu ?'
+                val_help: 'Marquer ce message de support client comme résolu ?',
+                force_done: '✅ ARBITRAGE : Êtes-vous sûr de vouloir FORCER LA FIN de cette commande ?\n\nLe client a bien reçu son service et les gains seront immédiatement libérés pour le vendeur.',
+                cancel_ord: '⚠️ ARBITRAGE : Êtes-vous sûr de vouloir ANNULER cette commande en cours ?\n\nLe vendeur ne recevra rien et vous devrez rembourser le client via MonCash.'
             };
+
+            if (!confirm(msgs[action] || 'Êtes-vous sûr de vouloir confirmer cette action ?')) return;
 
             if (!confirm(msgs[action] || 'Êtes-vous sûr de vouloir confirmer cette action ?')) return;
 

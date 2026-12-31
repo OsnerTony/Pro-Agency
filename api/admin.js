@@ -132,5 +132,31 @@ export default async function handler(req, res) {
         return res.status(200).json({ code: 'ok', msg: 'Demande de support marquée comme résolue !' });
     }
 
+    // 6. ARBITRAGE LITIGE (Option 3) : Forcer la fin de commande (payer le vendeur)
+    if (action === 'force_done') {
+        if (!id) return res.status(400).json({ code: 'err', msg: 'ID manquant' });
+
+        const { error } = await db
+            .from('orders')
+            .update({ stat: 'Service terminé' })
+            .eq('id', id);
+
+        if (error) return res.status(500).json({ code: 'err', msg: 'Erreur clôture commande' });
+        return res.status(200).json({ code: 'ok', msg: 'Commande clôturée ! Les gains ont été libérés pour le vendeur.' });
+    }
+
+    // 7. ARBITRAGE LITIGE (Option 2) : Annuler une commande en cours pour rembourser le client
+    if (action === 'cancel_ord') {
+        if (!id) return res.status(400).json({ code: 'err', msg: 'ID manquant' });
+
+        const { error } = await db
+            .from('orders')
+            .update({ stat: 'Service rejeté' })
+            .eq('id', id);
+
+        if (error) return res.status(500).json({ code: 'err', msg: 'Erreur annulation commande' });
+        return res.status(200).json({ code: 'ok', msg: 'Commande annulée ! Vous pouvez maintenant rembourser le client via MonCash.' });
+    }
+
     return res.status(400).json({ code: 'err', msg: 'Action inconnue' });
 }

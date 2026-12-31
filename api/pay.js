@@ -5,7 +5,7 @@ export default async function handler(req, res) {
         return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });
     }
 
-    const { name, mail, num, pric, titl, user, kind, tx } = req.body;
+    const { name, mail, num, pric, titl, user, kind, tx, ref } = req.body;
 
     const clean = (num || '').replace(/\D/g, '');
     if (clean.length < 8) {
@@ -38,6 +38,7 @@ export default async function handler(req, res) {
         kind: isProd ? 'produit' : 'service',
         pin: pin,
         tx: (tx || '').trim(),
+        ref: (ref || '').trim(),
         stat: 'Paiement à vérifier'
     };
 
@@ -73,6 +74,7 @@ export default async function handler(req, res) {
         `• ID Transaction SMS : ${tx || 'Non renseigné'}\n` +
         `• Client : ${name} (${mail})\n` +
         `• Vendeur : ${user}\n` +
+        `${ref ? `• Affilié (Parrain) : ${ref.trim()}\n` : ''}` +
         `• Heure de soumission : ${nowHt}\n\n` +
         `👉 Ouvrir l'espace Admin pour valider :\n${baseUrl}/admin.html`
     );

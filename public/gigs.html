@@ -33,6 +33,16 @@
     </div>
 
     <script>
+
+        // Enregistre le parrain (lien d'affiliation) s'il est présent dans l'URL
+        (function saveRef() {
+            const p = new URLSearchParams(window.location.search);
+            const r = p.get('ref');
+            if (r && r.trim()) {
+                localStorage.setItem('proa_ref', JSON.stringify({ code: r.trim(), exp: Date.now() + 30 * 86400000 }));
+            }
+        })();
+
         let allItems = [];
         let curKind = 'all';
         const picsCache = {};

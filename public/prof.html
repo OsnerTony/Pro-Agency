@@ -25,6 +25,8 @@
                     <span id="job" class="job">Freelancer</span>
                     <p id="p-rate" class="p-rate">★ Nouveau (0 avis)</p>
                     <p id="loc" class="loc hidden"></p>
+                    <p id="deliv" class="loc hidden"></p>
+                    <p id="map-box" class="loc hidden"></p>
                 </div>
             </div>
 
@@ -88,6 +90,18 @@
             if (locEl && isShop && prof.loc) {
                 locEl.textContent = '📍 ' + prof.loc + ' • Vendeur : ' + user;
                 locEl.classList.remove('hidden');
+            }
+
+            const delivEl = document.getElementById('deliv');
+            if (delivEl && isShop) {
+                delivEl.textContent = prof.deliv ? '🚚 Livraison disponible' : '🏪 Retrait en boutique uniquement (Pas de livraison)';
+                delivEl.classList.remove('hidden');
+            }
+
+            const mapEl = document.getElementById('map-box');
+            if (mapEl && isShop && prof.map_url) {
+                mapEl.innerHTML = `<a href="${prof.map_url}" target="_blank" rel="noopener noreferrer" style="color:#0070f3; font-weight:700; text-decoration:none;">🗺️ Ouvrir l'itinéraire sur Google Maps</a>`;
+                mapEl.classList.remove('hidden');
             }
 
             if (isShop) {
