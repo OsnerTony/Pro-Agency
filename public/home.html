@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency | Services Numériques & Produits en Haïti</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-home">
+
+    <!-- 1. EN-TÊTE ÉPURÉ + MENU 3 BARRES SUR MOBILE -->
+    <header class="top">
+        <div class="top-row">
+            <a href="home.html" class="logo">Pro-Agency<span class="dot">.</span></a>
+            <button type="button" class="burger-btn" onclick="togNav()" aria-label="Menu">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <nav id="nav-links" class="nav-links">
+            <a href="gigs.html">Explorer</a>
+            <a href="gigs.html?kind=produit">Boutique</a>
+            <a href="login.html">Devenir Vendeur</a>
+            <a href="aff.html">Devenir Affilié</a>
+            <a href="login.html">Se connecter</a>
+            <a href="login.html" class="join-btn">S'inscrire</a>
+        </nav>
+    </header>
+
+    <!-- 2. BANNIÈRE HÉRO & RECHERCHE DIRECTE VERS GIGS.HTML -->
+    <section class="hero-wrap">
+        <div class="hero-card">
+            <img src="img/banner.jpg" class="hero-bg" alt="Pro-Agency">
+            <div class="hero-content">
+                <h1>Développez vos projets avec les meilleurs <em>talents & boutiques</em></h1>
+
+                <form class="hero-seek" onsubmit="goSearch(event)">
+                    <input type="text" id="h-seek" placeholder="Rechercher un service ou un produit (ex: Logo, Site web, iPhone, Delmas)...">
+                    <button type="submit" class="seek-btn" title="Rechercher">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </button>
+                </form>
+
+                <div class="trust-bar">
+                    <span>Sécurisé par :</span>
+                    <strong>MonCash</strong>
+                    <strong>Séquestre 100 %</strong>
+                    <strong>Livraison Code PIN</strong>
+                    <strong>Avis Vérifiés</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rangée de 3 catégories principales cliquables -->
+        <div class="cat-grid">
+            <a href="gigs.html?kind=service" class="cat-card">
+                <span class="cat-ico">⚡</span>
+                <span>Services numériques</span>
+            </a>
+            <a href="gigs.html?kind=produit" class="cat-card">
+                <span class="cat-ico">📦</span>
+                <span>Produits physiques</span>
+            </a>
+            <a href="gigs.html" class="cat-card">
+                <span class="cat-ico">🌐</span>
+                <span>Toutes les offres</span>
+            </a>
+        </div>
+
+    </section>
+
+    <!-- 3. BLOC ÉDITORIAL 1 (Texte à gauche + Image à droite) -->
+    <section class="split-sec">
+        <div class="split-in">
+            <div class="split-txt">
+                <h2>Lancez votre activité ou trouvez un expert en quelques clics</h2>
+                <p>
+                    Que vous ayez besoin d'un logo professionnel, d'un site web ou d'acheter un produit physique près de chez vous en Haïti, Pro-Agency protège votre argent jusqu'à la livraison finale.
+                </p>
+                <a href="gigs.html" class="dark-btn">Explorer le catalogue</a>
+            </div>
+            <div class="split-vis">
+                <div class="vis-frame blue-bg">
+                    <img src="img/hero1.jpg" alt="Freelancers Pro-Agency" onerror="this.style.display='none'">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. BANDE BLEUE DU MILIEU : GRAND CADRE SWIPE + TEXTE SUR L'IMAGE + 3 POINTS -->
+    <section class="blue-band">
+        <div class="band-in">
+            <div id="step-track" class="step-track" onscroll="syncDots()">
+                <div class="slide-item">
+                    <div class="slide-frame">
+                        <img src="img/step1.jpg" alt="Étape 1" onerror="this.remove()">
+                        <div class="slide-over">
+                            <h3>1. Devenez Vendeur et attirez plus de clients</h3>
+                            <p> Publiez vos services numériques ou vos produits physiques gratuitement. Pro-Agency vous met en relation avec des centaines d'acheteurs prêts à commander et sécurise vos paiements MonCash.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slide-item">
+                    <div class="slide-frame">
+                        <img src="img/step2.jpg" alt="Étape 2" onerror="this.remove()">
+                        <div class="slide-over">
+                            <h3>2. Commandez et achetez en ligne en toute confiance</h3>
+                            <p>Trouvez rapidement le service ou le produit qu'il vous faut sur une plateforme 100 % sécurisée. Votre argent reste protégé jusqu'à la réception de votre commande.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slide-item">
+                    <div class="slide-frame">
+                        <img src="img/step3.jpg" alt="Étape 3" onerror="this.remove()">
+                        <div class="slide-over">
+                            <h3>3. Devenez Affilié et gagnez des commissions</h3>
+                            <p>Partagez votre lien Pro-Agency autour de vous ou sur vos réseaux sociaux et touchez une commission sur chaque vente validée, sans rien avoir à vendre vous-même.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="step-dots" class="step-dots">
+                <button type="button" class="s-dot act" onclick="goSlide(0)" aria-label="Image 1"></button>
+                <button type="button" class="s-dot" onclick="goSlide(1)" aria-label="Image 2"></button>
+                <button type="button" class="s-dot" onclick="goSlide(2)" aria-label="Image 3"></button>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. BLOC ÉDITORIAL 2 (Vendeur & Affilié côte à côte) -->
+    <section class="split-sec">
+        <div class="split-in">
+            <div class="split-txt">
+                <h2>Vendez vos offres ou gagnez des commissions sur Pro-Agency</h2>
+                <p>
+                    Publiez gratuitement vos services et produits en Haïti, ou devenez partenaire affilié pour toucher une commission sur chaque vente générée via votre lien — avec retrait direct sur MonCash.
+                </p>
+                <div class="split-btns">
+                    <a href="login.html" class="dark-btn">Créer mon espace Pro</a>
+                    <a href="aff.html" class="aff-btn">Devenir Affilié</a>
+                </div>
+            </div>
+            <div class="split-vis">
+                <div class="vis-frame sky-bg">
+                    <img src="img/pro.jpg" alt="Espace Vendeur & Affilié Pro-Agency" onerror="this.style.display='none'">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PIED DE PAGE -->
+    <footer class="foot-bar">
+        <p>© 2026 <strong>Pro-Agency (ProA)</strong> • Plateforme de services & commerce sécurisé en Haïti</p>
+    </footer>
+
+    <script>
+
+        // Enregistre le parrain (lien d'affiliation) s'il est présent dans l'URL
+        (function saveRef() {
+            const p = new URLSearchParams(window.location.search);
+            const r = p.get('ref');
+            if (r && r.trim()) {
+                localStorage.setItem('proa_ref', JSON.stringify({ code: r.trim(), exp: Date.now() + 30 * 86400000 }));
+            }
+        })();
+
+        // Redirection directe vers gigs.html avec le mot-clé recherché
+        function goSearch(e) {
+            e.preventDefault();
+            const q = document.getElementById('h-seek').value.trim();
+            window.location.href = q ? `gigs.html?search=${encodeURIComponent(q)}` : 'gigs.html';
+        }
+
+        // Aller à une diapositive précise au clic sur un des 3 points
+        function goSlide(index) {
+            const track = document.getElementById('step-track');
+            if (!track) return;
+            track.scrollTo({
+                left: track.clientWidth * index,
+                behavior: 'smooth'
+            });
+        }
+
+        // Mettre à jour automatiquement le point actif lors du swipe
+        function syncDots() {
+            const track = document.getElementById('step-track');
+            const dots = document.querySelectorAll('#step-dots .s-dot');
+            if (!track || dots.length === 0) return;
+
+            const idx = Math.round(track.scrollLeft / track.clientWidth);
+            dots.forEach((dot, i) => {
+                dot.classList.toggle('act', i === idx);
+            });
+        }
+
+        function togNav() {
+            const nav = document.getElementById('nav-links');
+            if (nav) nav.classList.toggle('open');
+        }
+
+    </script>
+
+</body>
+</html>

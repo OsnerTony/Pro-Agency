@@ -91,8 +91,8 @@
                 <div class="p-dots-wrap">
                     <button type="button" class="p-dots" onclick="togMenu(event)" title="Options">⋮</button>
                     <div id="p-menu" class="p-menu hidden">
-                        <button type="button" onclick="editProf()">✏️ Modifier</button>
-                        <button type="button" id="p-switch" onclick="switchKind()">🏪 Passer en Boutique</button>
+                        <button type="button" onclick="editProf()"> Modifier</button>
+                        <button type="button" id="p-switch" onclick="switchKind()"> Passer en Boutique</button>
                     </div>
                 </div>
 
@@ -101,11 +101,13 @@
                     <div class="p-head">
                         <div class="p-row">
                             <h3 id="p-name">Nom</h3>
-                            <span id="p-badge" class="kind-tag srv">⚡ Freelancer</span>
+                            <span id="p-badge" class="kind-tag srv"> Freelancer</span>
                         </div>
                         <p id="p-job" class="p-job">Spécialité / Catégorie</p>
                         <p id="p-star" class="p-star">★ Nouveau (0 avis)</p>
                         <p id="p-loc" class="p-loc hidden"></p>
+                        <p id="p-deliv-view" class="p-loc hidden"></p>
+                        <p id="p-map-view" class="p-loc hidden"></p>
                     </div>
                 </div>
 
@@ -136,6 +138,17 @@
                         <label>Localisation de la boutique (Ville / Quartier)</label>
                         <input type="text" id="p-in-loc" placeholder="Ex: Pétion-Ville, Delmas 33">
                     </div>
+                    <div class="item">
+                        <label>Service de livraison</label>
+                        <select id="p-deliv">
+                            <option value="no">Pas de livraison (Retrait sur place uniquement)</option>
+                            <option value="yes">Oui, cette boutique fait des livraisons</option>
+                        </select>
+                    </div>
+                    <div class="item">
+                        <label>Lien Google Maps de la boutique (Optionnel)</label>
+                        <input type="url" id="p-map" placeholder="Ex: https://goo.gl...">
+                    </div>
                 </div>
 
                 <div class="item">
@@ -163,6 +176,21 @@
                     <button type="button" class="btn alt" onclick="closeProfForm()">Annuler</button>
                 </div>
             </form>
+
+            <!-- Zone de suppression définitive du compte -->
+            <div class="del-zone">
+                <p>Supprimer définitivement mon compte, mon profil et toutes mes offres publiées.</p>
+                <button type="button" id="btn-ask-del" class="btn danger" onclick="openDelBox()">Supprimer mon compte</button>
+
+                <form id="del-form" class="del-form hidden" onsubmit="delAccount(event)">
+                    <input type="password" id="del-pass" required placeholder="Entrez votre mot de passe pour confirmer">
+                    <div class="del-acts">
+                        <button type="submit" class="btn danger">Confirmer la suppression</button>
+                        <button type="button" class="btn alt" onclick="closeDelBox()">Annuler</button>
+                    </div>
+                </form>
+            </div>
+
         </div>
 
 
@@ -375,6 +403,45 @@
             localStorage.removeItem('user');
             window.location.href = 'login.html';
         }        
+
+        // Suppression définitive du compte et de toutes les données
+        function openDelBox() {
+            document.getElementById('btn-ask-del').classList.add('hidden');
+            document.getElementById('del-form').classList.remove('hidden');
+            document.getElementById('del-pass').focus();
+        }
+
+        function closeDelBox() {
+            document.getElementById('del-form').classList.add('hidden');
+            document.getElementById('del-pass').value = '';
+            document.getElementById('btn-ask-del').classList.remove('hidden');
+        }
+
+        async function delAccount(e) {
+            e.preventDefault();
+            const pass = document.getElementById('del-pass').value;
+            if (!pass) return;
+
+            const user = getU();
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'del', user, pass })
+                });
+                const json = await res.json();
+
+                if (res.ok && json.code === 'ok') {
+                    alert(json.msg);
+                    localStorage.removeItem('user');
+                    window.location.href = 'home.html';
+                } else {
+                    alert('Erreur : ' + (json.msg || 'Suppression impossible'));
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            }
+        }
 
         function openKind(type, keep) {
             const form = document.getElementById('form');
@@ -690,12 +757,14 @@ async function saveProf(e) {
     const kind = document.getElementById('p-kind').value;
     const shop = kind === 'boutique' ? document.getElementById('shop').value.trim() : '';
     const loc = kind === 'boutique' ? document.getElementById('p-in-loc').value.trim() : '';
+    const deliv = kind === 'boutique' ? (document.getElementById('p-deliv').value === 'yes') : false;
+    const map_url = kind === 'boutique' ? document.getElementById('p-map').value.trim() : '';
     const files = document.getElementById('file').files;
     const job = document.getElementById('job').value.trim();
     const bio = document.getElementById('bio').value.trim();
     const info = document.getElementById('info').value.trim();
 
-    const body = { user, kind, shop, loc, job, bio, info, pic: myProf ? myProf.pic : "" };
+    const body = { user, kind, shop, loc, deliv, map_url, job, bio, info, pic: myProf ? myProf.pic : "" };
 
     const sendData = async () => {
         try {
@@ -731,6 +800,7 @@ async function saveProf(e) {
     }
 }
 
+
 // Charge le profil ou la boutique depuis Supabase (/api/prof)
 async function loadProf() {
     const user = getU();
@@ -744,6 +814,12 @@ async function loadProf() {
             document.getElementById('p-kind').value = myProf.kind || 'freelancer';
             document.getElementById('shop').value = myProf.shop || '';
             document.getElementById('p-in-loc').value = myProf.loc || '';
+            if (document.getElementById('p-deliv')) {
+                document.getElementById('p-deliv').value = myProf.deliv ? 'yes' : 'no';
+            }
+            if (document.getElementById('p-map')) {
+                document.getElementById('p-map').value = myProf.map_url || '';
+            }
             document.getElementById('job').value = myProf.job || '';
             document.getElementById('bio').value = myProf.bio || '';
             document.getElementById('info').value = myProf.info || '';
@@ -753,12 +829,12 @@ async function loadProf() {
         }
     } catch (err) {}
 
-    // Aucun profil enregistré : on affiche uniquement le bouton bleu Créer
     myProf = null;
     document.getElementById('p-view').classList.add('hidden');
     document.getElementById('p-btn').classList.remove('hidden');
     document.getElementById('p-btn').textContent = '+ Créer votre profil / boutique';
 }
+
 
 // Affiche la carte de prévisualisation (masque le bouton bleu Créer)
 function renderProf(d) {
@@ -773,14 +849,13 @@ function renderProf(d) {
 
     const badge = document.getElementById('p-badge');
     if (badge) {
-        badge.textContent = isShop ? '🏪 Boutique Vérifiée' : '⚡ Freelancer';
+        badge.textContent = isShop ? ' Boutique Vérifiée' : ' Freelancer';
         badge.className = 'kind-tag ' + (isShop ? 'prod' : 'srv');
     }
 
-    // Met à jour le libellé du bouton de basculement dans le menu ⋮
     const swBtn = document.getElementById('p-switch');
     if (swBtn) {
-        swBtn.textContent = isShop ? '⚡ Passer en Profil Freelancer' : '🏪 Passer en Boutique';
+        swBtn.textContent = isShop ? ' Passer en Profil Freelancer' : ' Passer en Boutique';
     }
 
     const locEl = document.getElementById('p-loc');
@@ -790,6 +865,26 @@ function renderProf(d) {
             locEl.classList.remove('hidden');
         } else {
             locEl.classList.add('hidden');
+        }
+    }
+
+    const delivEl = document.getElementById('p-deliv-view');
+    if (delivEl) {
+        if (isShop) {
+            delivEl.textContent = d.deliv ? '🚚 Livraison disponible' : ' Retrait sur place uniquement ';
+            delivEl.classList.remove('hidden');
+        } else {
+            delivEl.classList.add('hidden');
+        }
+    }
+
+    const mapEl = document.getElementById('p-map-view');
+    if (mapEl) {
+        if (isShop && d.map_url) {
+            mapEl.innerHTML = `<a href="${d.map_url}" target="_blank" rel="noopener noreferrer" style="color:#0070f3; font-weight:600; text-decoration:none;"> Voir l'emplacement sur Google Maps</a>`;
+            mapEl.classList.remove('hidden');
+        } else {
+            mapEl.classList.add('hidden');
         }
     }
 

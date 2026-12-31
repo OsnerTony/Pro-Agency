@@ -138,7 +138,31 @@ export default async function handler(req, res) {
     if (req.method === 'DELETE') {
         const { id } = req.query;
         if (!id) {
-            return res.status(400).json({ code: 'err', msg: 'ID du service manquant' });
+            return res.status(400).json({ code: 'err', msg: 'ID manquant' });
+        }
+
+        // 1. Récupérer le titre et le vendeur de l'offre avant suppression
+        const { data: gig } = await db
+            .from('gigs')
+            .select('user, titl')
+            .eq('id', id)
+            .maybeSingle();
+
+        if (gig) {
+            // 2. Vérifier s'il existe une commande active pour cette offre
+            const { data: busyOrders } = await db
+                .from('orders')
+                .select('id, stat')
+                .ilike('vend', gig.user)
+                .eq('titl', gig.titl)
+                .not('stat', 'in', '("Service terminé","Service rejeté","Paiement rejeté")');
+
+            if (busyOrders && busyOrders.length > 0) {
+                return res.status(400).json({
+                    code: 'err',
+                    msg: 'Impossible de supprimer cette offre car une commande est actuellement en cours.'
+                });
+            }
         }
 
         const { error } = await db
@@ -147,13 +171,10 @@ export default async function handler(req, res) {
             .eq('id', id);
 
         if (error) {
-            return res.status(500).json({ code: 'err', msg: 'Erreur suppression service' });
+            return res.status(500).json({ code: 'err', msg: 'Erreur suppression : ' + error.message });
         }
 
-        return res.status(200).json({
-            code: 'ok',
-            msg: 'Service supprimé avec succès !'
-        });
+        return res.status(200).json({ code: 'ok', msg: 'Offre supprimée avec succès' });
     }
 
     return res.status(405).json({ code: 'err', msg: 'Méthode non autorisée' });

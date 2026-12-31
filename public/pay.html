@@ -8,6 +8,24 @@
 </head>
 <body class="p-pay">
 
+    <!-- Fenêtre modale des règles avant paiement -->
+    <div id="rules-modal" class="modal-back">
+        <div class="modal-box">
+            <span class="tag">⚠️ Règles importantes avant paiement</span>
+            <h3>Lisez attentivement avant d'envoyer les fonds</h3>
+            <ol class="rules-list">
+                <li><strong>Montant exact :</strong> Vous devez envoyer exactement le montant demandé depuis votre compte MonCash.</li>
+                <li><strong>Vérification & Livraison :</strong> Assurez-vous que ce produit ou service vous convient, vérifiez bien le lieu de livraison et si le vendeur effectue des livraisons <em>(dans les cas 1 et 2, votre argent vous sera remboursé en cas de souci)</em>.</li>
+                <li><strong>Confirmation obligatoire :</strong> Après le paiement sur MonCash, remplissez le formulaire qui s'affichera afin que votre paiement puisse être vérifié.</li>
+                <li><strong>Numéro officiel :</strong> Regardez attentivement le numéro MonCash de la plateforme pour éviter toute erreur de transaction.</li>
+            </ol>
+            <div class="modal-acts">
+                <a href="gigs.html" class="btn alt">Annuler</a>
+                <button type="button" class="btn mc-btn" onclick="acceptRules()">J'ai lu et j'accepte</button>
+            </div>
+        </div>
+    </div>
+
     <div class="top">
         <a href="gigs.html" class="logo">← Annuler le paiement</a>
     </div>
@@ -44,7 +62,7 @@
             <div class="mc-head">
                 <h3>Étape 2 : Confirmez votre paiement</h3>
             </div>
-            <p class="hint">Une fois le transfert effectué sur votre téléphone, renseignez vos informations ci-dessous pour ouvrir votre espace sécurisé.</p>
+            <p class="hint">Une fois le transfert effectué sur votre téléphone, renseignez vos informations ci-dessous pour ouvrir votre espace sécurisé. Patientez quelques instants pour la vérification de votre transaction; vous aurez ensuite accès à la messagerie pour communiquer avec le vendeur.</p>
             
             <form onsubmit="payNow(event)">
                 <div class="item">
@@ -94,14 +112,39 @@
             document.getElementById('admin-num').textContent = PRO_AGENCY_NUM;
             document.getElementById('admin-name').textContent = 'Nom du compte : ' + PRO_AGENCY_NAME;
 
-            const tag = document.querySelector('.tag');
+            const tag = document.querySelector('.info-bar .tag');
             if (tag && kind === 'produit') {
                 tag.textContent = 'Achat produit sécurisé';
             }
         };
 
+        function acceptRules() {
+            const modal = document.getElementById('rules-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function getSavedRef(sellerName) {
+            try {
+                const raw = localStorage.getItem('proa_ref');
+                if (!raw) return '';
+                const obj = JSON.parse(raw);
+                if (!obj || !obj.code || (obj.exp && Date.now() > obj.exp)) {
+                    localStorage.removeItem('proa_ref');
+                    return '';
+                }
+                // Empêche un vendeur de toucher une commission sur ses propres ventes
+                if (sellerName && obj.code.trim().toLowerCase() === sellerName.trim().toLowerCase()) {
+                    return '';
+                }
+                return obj.code.trim();
+            } catch (e) {
+                return '';
+            }
+        }
+
         async function payNow(e) {
             e.preventDefault();
+            const seller = document.getElementById('user').textContent;
             const body = {
                 name: document.getElementById('name').value.trim(),
                 mail: document.getElementById('mail').value.trim(),
@@ -109,8 +152,9 @@
                 tx: document.getElementById('tx').value.trim(),
                 pric: document.getElementById('pric').textContent,
                 titl: document.getElementById('titl').textContent,
-                user: document.getElementById('user').textContent,
-                kind: kind
+                user: seller,
+                kind: kind,
+                ref: getSavedRef(seller)
             };
 
             try {

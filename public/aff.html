@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Agency | Espace Affiliation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="p-prof p-aff">
+
+    <!-- En-tête -->
+    <div class="top">
+        <a href="home.html" class="logo">← Retour à l'accueil</a>
+        <button type="button" id="btn-logout" class="btn alt hidden" onclick="logoutAff()">Déconnexion</button>
+    </div>
+
+    <div class="main">
+        <!-- SECTION 1 : CRÉER MON ESPACE / SE CONNECTER -->
+        <div id="sec-auth" class="card">
+            <span class="kind-tag srv">🤝 Programme d'affiliation</span>
+            <h1 class="name">Créer mon espace Affilié</h1>
+            <p class="aff-intro">
+                Partagez votre lien vers Pro-Agency et gagnez <strong id="pct-intro">5 %</strong> de commission sur chaque commande validée de vos invités.
+            </p>
+
+            <!-- Bascule Création / Connexion rapide -->
+            <div class="aff-tabs">
+                <button type="button" id="mode-new" class="btn" onclick="setMode('new')">Nouveau partenaire</button>
+                <button type="button" id="mode-old" class="btn alt" onclick="setMode('old')">J'ai déjà un espace</button>
+            </div>
+
+            <form class="box aff-form" onsubmit="authAff(event)">
+                <div id="field-name" class="aff-field">
+                    <label for="in-name">Votre Nom complet</label>
+                    <input type="text" id="in-name" required placeholder="Ex: Joseph Osner">
+                </div>
+
+                <div class="aff-field">
+                    <label for="in-mail">Votre Adresse Email</label>
+                    <input type="email" id="in-mail" required placeholder="Ex: joseph@gmail.com">
+                </div>
+
+                <button type="submit" id="btn-submit" class="btn">Créer mon espace</button>
+            </form>
+        </div>
+
+        <!-- SECTION 2 : DASHBOARD MES PERFORMANCES -->
+        <div id="sec-dash" class="hidden">
+            <div class="card">
+                <span class="kind-tag prod">✅ Partenaire Actif</span>
+                <h1 class="name" id="dash-name">Bienvenue</h1>
+                <p class="aff-sub" id="dash-mail"></p>
+
+                <!-- Lien d'affiliation client -->
+                <div class="aff-link-box primary">
+                    <strong>1. Votre lien d'affiliation (à partager aux clients) :</strong>
+                    <div class="aff-copy-row">
+                        <input type="text" id="aff-link" readonly>
+                        <button type="button" class="btn" onclick="copyField('aff-link', 'Lien d\'affiliation copié !')">Copier</button>
+                    </div>
+                </div>
+
+                <!-- Lien direct vers le dashboard -->
+                <div class="aff-link-box">
+                    <strong>2. Lien direct de votre espace (gardez-le en favori) :</strong>
+                    <div class="aff-copy-row">
+                        <input type="text" id="dash-link" readonly>
+                        <button type="button" class="btn dark" onclick="copyField('dash-link', 'Lien direct de votre espace copié !')">Copier</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compteurs de performances -->
+            <h2 class="sub">Mes performances (<span id="pct-lbl">5 %</span> par vente)</h2>
+            <div class="aff-kpis">
+                <div class="card kpi-card">
+                    <span>Achats validés</span>
+                    <strong id="k-cnt">0</strong>
+                </div>
+                <div class="card kpi-card">
+                    <span>Commissions totales</span>
+                    <strong id="k-tot" class="c-blue">0 HTG</strong>
+                </div>
+                <div class="card kpi-card">
+                    <span>Solde disponible</span>
+                    <strong id="k-dispo" class="c-green">0 HTG</strong>
+                </div>
+            </div>
+
+            <!-- Retrait MonCash -->
+            <div class="card aff-cash-card">
+                <h3>Retirer mes commissions via MonCash</h3>
+                <p id="out-rule" class="aff-rule">🎉 <strong>1er retrait libre</strong> (aucun minimum requis) • Ensuite : 500 HTG (Frais : 1.5 %).</p>
+                <form class="aff-cash-form" onsubmit="cashOutAff(event)">
+                    <input type="tel" id="out-num" required maxlength="8" placeholder="Numéro MonCash (8 chiffres)">
+                    <input type="number" id="out-pric" required min="1" placeholder="Montant à retirer">
+                    <button type="submit" class="btn">Retirer</button>
+                </form>
+            </div>
+
+            <!-- Liste des clients ayant acheté -->
+            <h2 class="sub">Clients ayant acheté avec mon lien</h2>
+            <div id="aff-list" class="rev-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let curAff = null;
+        let authMode = 'new';
+
+        window.onload = async function() {
+            const params = new URLSearchParams(window.location.search);
+            const urlMail = params.get('mail');
+            const saved = localStorage.getItem('proa_aff_session');
+
+            // 1. Connexion automatique via le lien direct (?mail=...)
+            if (urlMail && urlMail.includes('@')) {
+                await loginByMail(urlMail.trim());
+                return;
+            }
+
+            // 2. Sinon, reconnexion automatique si une session locale existe
+            if (saved) {
+                try {
+                    curAff = JSON.parse(saved);
+                    if (curAff && curAff.code && curAff.mail) {
+                        await openDashboard(curAff);
+                    }
+                } catch (e) {}
+            }
+        };
+
+        function setMode(m) {
+            authMode = m;
+            const nameBox = document.getElementById('field-name');
+            const nameInp = document.getElementById('in-name');
+            const btnNew = document.getElementById('mode-new');
+            const btnOld = document.getElementById('mode-old');
+            const subBtn = document.getElementById('btn-submit');
+
+            if (m === 'old') {
+                nameBox.classList.add('hidden');
+                nameInp.required = false;
+                btnOld.classList.remove('alt');
+                btnNew.classList.add('alt');
+                subBtn.textContent = 'Accéder à mon espace';
+            } else {
+                nameBox.classList.remove('hidden');
+                nameInp.required = true;
+                btnNew.classList.remove('alt');
+                btnOld.classList.add('alt');
+                subBtn.textContent = 'Créer mon espace';
+            }
+        }
+
+        async function authAff(e) {
+            e.preventDefault();
+            const name = authMode === 'new' ? document.getElementById('in-name').value.trim() : '';
+            const mail = document.getElementById('in-mail').value.trim();
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'aff', name, mail })
+                });
+                const json = await res.json();
+
+                if (res.ok && json.code === 'ok' && json.data) {
+                    curAff = json.data;
+                    localStorage.setItem('proa_aff_session', JSON.stringify(curAff));
+                    await openDashboard(curAff);
+                } else {
+                    alert(json.msg || 'Impossible d\'ouvrir l\'espace.');
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            }
+        }
+
+        async function loginByMail(mail) {
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ type: 'aff', mail })
+                });
+                const json = await res.json();
+                if (res.ok && json.code === 'ok' && json.data) {
+                    curAff = json.data;
+                    localStorage.setItem('proa_aff_session', JSON.stringify(curAff));
+                    await openDashboard(curAff);
+                }
+            } catch (e) {}
+        }
+
+        async function openDashboard(aff) {
+            document.getElementById('sec-auth').classList.add('hidden');
+            document.getElementById('sec-dash').classList.remove('hidden');
+            document.getElementById('btn-logout').classList.remove('hidden');
+
+            document.getElementById('dash-name').textContent = aff.name;
+            document.getElementById('dash-mail').textContent = `${aff.mail} • Code partenaire : ${aff.code}`;
+
+            const origin = window.location.origin;
+            document.getElementById('aff-link').value = `${origin}/home.html?ref=${encodeURIComponent(aff.code)}`;
+            document.getElementById('dash-link').value = `${origin}/aff.html?mail=${encodeURIComponent(aff.mail)}`;
+
+            await fetchAffStats(aff.code);
+        }
+
+        function logoutAff() {
+            localStorage.removeItem('proa_aff_session');
+            curAff = null;
+            window.history.replaceState({}, '', 'aff.html');
+            document.getElementById('sec-dash').classList.add('hidden');
+            document.getElementById('btn-logout').classList.add('hidden');
+            document.getElementById('sec-auth').classList.remove('hidden');
+        }
+
+        async function fetchAffStats(code) {
+            try {
+                const res = await fetch(`/api/cash?ref=${encodeURIComponent(code)}`);
+                const json = await res.json();
+
+                if (res.ok && json.code === 'ok') {
+                    document.getElementById('pct-lbl').textContent = json.ratePct + ' %';
+                    document.getElementById('k-cnt').textContent = json.cnt;
+                    document.getElementById('k-tot').textContent = json.totalGain + ' HTG';
+                    document.getElementById('k-dispo').textContent = json.dispo + ' HTG';
+
+                    const ruleEl = document.getElementById('out-rule');
+                    const pricInp = document.getElementById('out-pric');
+                    if (json.outCnt && json.outCnt >= 1) {
+                        if (ruleEl) ruleEl.innerHTML = 'Minimum de retrait : <strong>500 HTG</strong> (Frais de transfert : 1.5 %).';
+                        if (pricInp) { pricInp.min = '500'; pricInp.placeholder = 'Minimum 500 HTG'; }
+                    } else {
+                        if (ruleEl) ruleEl.innerHTML = '🎉 <strong>1er retrait libre</strong> (aucun minimum requis) • Ensuite : 500 HTG (Frais : 1.5 %).';
+                        if (pricInp) { pricInp.min = '1'; pricInp.placeholder = 'Montant libre (ex: 150)'; }
+                    }
+
+                    const box = document.getElementById('aff-list');
+                    box.innerHTML = json.list.length === 0
+                        ? '<p class="empty">Aucun achat validé via votre lien pour le moment.</p>'
+                        : '';
+
+                    json.list.forEach(item => {
+                        const d = new Date(item.created_at).toLocaleDateString('fr-FR', {
+                            timeZone: 'America/Port-au-Prince',
+                            day: '2-digit',
+                            month: '2-digit',
+                            year: 'numeric'
+                        });
+                        const div = document.createElement('div');
+                        div.className = 'rev-card';
+                        div.innerHTML = `
+                            <div class="rev-top">
+                                <strong>${item.titl}</strong>
+                                <span class="aff-gain">+${item.com} HTG</span>
+                            </div>
+                            <p class="rev-serv">Client : ${item.client} • Montant commande : ${item.pric} HTG</p>
+                            <span class="rev-date">Paiement validé • ${d}</span>
+                        `;
+                        box.appendChild(div);
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        function copyField(id, msg) {
+            const inp = document.getElementById(id);
+            inp.select();
+            navigator.clipboard.writeText(inp.value);
+            alert(msg);
+        }
+
+        async function cashOutAff(e) {
+            e.preventDefault();
+            if (!curAff || !curAff.code) return;
+            const num = document.getElementById('out-num').value.trim();
+            const pric = document.getElementById('out-pric').value.trim();
+
+            try {
+                const res = await fetch('/api/cash', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user: curAff.code, num, pric })
+                });
+                const json = await res.json();
+                alert(json.msg || 'Terminé');
+                if (res.ok && json.code === 'ok') {
+                    document.getElementById('out-pric').value = '';
+                    await fetchAffStats(curAff.code);
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            }
+        }
+    </script>
+
+</body>
+</html>

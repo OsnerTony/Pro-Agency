@@ -38,6 +38,7 @@ export async function sendAlert(subject, text) {
 
 // Envoie un reçu par e-mail au client via Brevo
 export async function sendClientMail(to, toName, subject, text) {
+    return;
     const apiKey = process.env.BREVO_API_KEY;
     const senderMail = process.env.ADMIN_MAIL;
 
